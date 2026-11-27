@@ -168,6 +168,18 @@ export function useNotes(options: UseNotesOptions = {}) {
     };
   }, [autoSync, token, matchesTag, matchesSearch, fetchNotes]);
 
+  useEffect(() => {
+    if (!autoSync) return;
+    const handleExternalCreated = (event: Event) => {
+      const created = (event as CustomEvent<Note>).detail;
+      if (!created || !created.id) return;
+      if (!matchesTag(created) || !matchesSearch(created)) return;
+      setNotes((prev) => (prev.some((n) => n.id === created.id) ? prev : [created, ...prev]));
+    };
+    window.addEventListener('pinnate:note-created', handleExternalCreated);
+    return () => window.removeEventListener('pinnate:note-created', handleExternalCreated);
+  }, [autoSync, matchesTag, matchesSearch]);
+
   const createNote = async (noteData: NoteInput): Promise<Note> => {
     try {
       const response = await client.post<ApiResponse<Note>>('/notes', noteData);

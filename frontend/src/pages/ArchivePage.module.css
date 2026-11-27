@@ -126,3 +126,22 @@
   color: var(--text-muted);
   margin: 0;
 }
+
+.backToNotesBtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.backToNotesBtn:hover {
+  background-color: var(--bg-subtle);
+}

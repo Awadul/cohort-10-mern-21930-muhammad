@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Archive, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Trash2 } from 'lucide-react';
 import Layout from '../components/Layout';
 import ArchiveNoteCard from '../components/ArchiveNoteCard';
+import UndoToast from '../components/UndoToast';
 import { useNotes } from '../hooks/useNotes';
 import type { Note } from '../types';
 import styles from './ArchivePage.module.css';
@@ -11,6 +13,7 @@ export default function ArchivePage() {
   const [isConfirmingEmpty, setIsConfirmingEmpty] = useState(false);
   const [isEmptying, setIsEmptying] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [restoredNoteUndo, setRestoredNoteUndo] = useState<{ note: Note; prevTags: string[] } | null>(null);
 
   const archivedNotes = notes.filter(
     (singleNote: Note) => Array.isArray(singleNote.tags) && singleNote.tags.includes('archive')
@@ -18,12 +21,26 @@ export default function ArchivePage() {
 
   const handleRestoreNote = async (noteToRestore: Note) => {
     setActionError('');
+    const previousTags = Array.isArray(noteToRestore.tags) ? [...noteToRestore.tags] : ['archive'];
     try {
-      const updatedTags = (noteToRestore.tags || []).filter((tag) => tag !== 'archive');
+      const updatedTags = previousTags.filter((tag) => tag !== 'archive');
       await updateNote(noteToRestore.id, { tags: updatedTags });
+      setRestoredNoteUndo({ note: noteToRestore, prevTags: previousTags });
     } catch (err) {
       console.error('Failed to restore archived note:', err);
       setActionError(`Could not restore "${noteToRestore.title || 'Untitled'}". Please try again.`);
+    }
+  };
+
+  const handleUndoRestore = async () => {
+    if (!restoredNoteUndo) return;
+    const { note, prevTags } = restoredNoteUndo;
+    setRestoredNoteUndo(null);
+    try {
+      await updateNote(note.id, { tags: prevTags });
+    } catch (err) {
+      console.error('Failed to undo restore:', err);
+      setActionError(`Could not move "${note.title || 'Untitled'}" back to Archive.`);
     }
   };
 
@@ -119,11 +136,10 @@ export default function ArchivePage() {
           <p className={styles.emptySubtitle}>Loading archived notes...</p>
         ) : archivedNotes.length === 0 ? (
           <div className={styles.emptyState}>
-            <Archive size={40} color="var(--text-subtle)" />
-            <h2 className={styles.emptyTitle}>Archive is clear</h2>
-            <p className={styles.emptySubtitle}>
-              Notes you archive will appear here until you restore or delete them.
-            </p>
+            <p className={styles.emptyTitle}>No archived notes.</p>
+            <Link to="/dashboard" className={styles.backToNotesBtn}>
+              Back to notes
+            </Link>
           </div>
         ) : (
           <div className={styles.notesGrid}>
@@ -138,6 +154,14 @@ export default function ArchivePage() {
           </div>
         )}
       </div>
+      {restoredNoteUndo && (
+        <UndoToast
+          verb="Restored"
+          noteTitle={restoredNoteUndo.note.title}
+          onUndo={() => void handleUndoRestore()}
+          onDismiss={() => setRestoredNoteUndo(null)}
+        />
+      )}
     </Layout>
   );
 }

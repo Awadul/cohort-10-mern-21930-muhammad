@@ -65,11 +65,12 @@ describe('ArchivePage Component', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Archive is clear')).toBeInTheDocument();
+    expect(screen.getByText('No archived notes.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to notes' })).toHaveAttribute('href', '/dashboard');
   });
 
-  it('renders archived note cards and triggers restore', () => {
-    const mockUpdate = jest.fn();
+  it('renders archived note cards, triggers restore, and provides undo', async () => {
+    const mockUpdate = jest.fn().mockResolvedValue(undefined);
     mockedUseNotes.mockReturnValue({
       notes: [sampleArchivedNote],
       isLoading: false,
@@ -101,6 +102,12 @@ describe('ArchivePage Component', () => {
     expect(screen.getByText('Archived Meeting Notes')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /restore/i }));
     expect(mockUpdate).toHaveBeenCalledWith('archived-1', { tags: [] });
+
+    const undoBtn = await screen.findByRole('button', { name: /undo/i });
+    fireEvent.click(undoBtn);
+    await waitFor(() => {
+      expect(mockUpdate).toHaveBeenLastCalledWith('archived-1', { tags: ['archive'] });
+    });
   });
 
   it('requires inline confirmation before emptying archive', async () => {

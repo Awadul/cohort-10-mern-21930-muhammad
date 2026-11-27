@@ -29,7 +29,7 @@ describe('NoteEditor', () => {
     expect(mockedUseEditor).not.toHaveBeenCalled();
   });
 
-  it('does not throw when editor is destroyed in StrictMode', () => {
+  it('does not throw when editor is destroyed in StrictMode and focuses new note title synchronously', async () => {
     const setContentMock = jest.fn(() => {
       throw new TypeError("Cannot read properties of null (reading 'commands')");
     });
@@ -50,8 +50,12 @@ describe('NoteEditor', () => {
       )
     ).not.toThrow();
 
+    const titleInput = screen.getByPlaceholderText('Note title...');
+    expect(titleInput).toBeInTheDocument();
+    expect(document.activeElement).toBe(titleInput);
+
+    await screen.findByTestId('editor-content');
     expect(setContentMock).not.toHaveBeenCalled();
-    expect(screen.getByPlaceholderText('Note title...')).toBeInTheDocument();
   });
 
   it('displays save error banner and stays open when manual save fails', async () => {
@@ -68,6 +72,7 @@ describe('NoteEditor', () => {
     });
 
     render(<NoteEditor note={null} isOpen={true} onClose={onClose} onSave={onSaveFail} />);
+    await screen.findByTestId('editor-content');
     fireEvent.click(screen.getByRole('button', { name: 'Save Note' }));
 
     await waitFor(() => {
@@ -79,7 +84,7 @@ describe('NoteEditor', () => {
     consoleSpy.mockRestore();
   });
 
-  it('asks confirmation before discarding an unsaved non-empty new draft and preserves autosave stability', () => {
+  it('asks confirmation before discarding an unsaved non-empty new draft and preserves autosave stability', async () => {
     const onClose = jest.fn();
     mockedUseEditor.mockReturnValue({
       isDestroyed: false,
@@ -92,6 +97,7 @@ describe('NoteEditor', () => {
     const { rerender } = render(
       <NoteEditor note={null} isOpen={true} onClose={onClose} onSave={jest.fn()} />
     );
+    await screen.findByTestId('editor-content');
 
     const titleInput = screen.getByPlaceholderText('Note title...');
     fireEvent.change(titleInput, { target: { value: 'Draft Plan' } });
@@ -106,7 +112,6 @@ describe('NoteEditor', () => {
   });
 
   it('triggers debounced autosave on body onUpdate without looping when parent re-renders new onSave', async () => {
-    jest.useFakeTimers();
     let capturedOnUpdate: (() => void) | undefined;
     const stableEditor = {
       isDestroyed: false,
@@ -137,7 +142,9 @@ describe('NoteEditor', () => {
     const { rerender } = render(
       <NoteEditor note={existingNote} isOpen={true} onClose={jest.fn()} onSave={firstSave} />
     );
+    await screen.findByTestId('editor-content');
 
+    jest.useFakeTimers();
     act(() => {
       capturedOnUpdate?.();
     });
@@ -160,7 +167,6 @@ describe('NoteEditor', () => {
   });
 
   it('does not show draft stamp or fire autosave immediately after opening an existing note', async () => {
-    jest.useFakeTimers();
     const existingSave = jest.fn().mockResolvedValue(undefined);
     mockedUseEditor.mockReturnValue({
       isDestroyed: false,
@@ -186,7 +192,9 @@ describe('NoteEditor', () => {
     render(
       <NoteEditor note={existingNote} isOpen={true} onClose={jest.fn()} onSave={existingSave} />
     );
+    await screen.findByTestId('editor-content');
 
+    jest.useFakeTimers();
     expect(screen.queryByText('[ DRAFT ]')).not.toBeInTheDocument();
     await act(async () => {
       jest.advanceTimersByTime(2000);

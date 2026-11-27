@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   FileText, PenLine, Archive, BarChart3, HelpCircle,
@@ -7,11 +7,18 @@ import {
 import MobileNavDock from './MobileNavDock';
 import SidebarFolders from './SidebarFolders';
 import KeyboardHelpModal from './KeyboardHelpModal';
-import CommandPalette from './CommandPalette';
+import CommandPalette, { type CommandPaletteHandle } from './CommandPalette';
+import QuickAddBar, { type QuickAddBarHandle } from './QuickAddBar';
 import PinnateBrand from './brand/PinnateBrand';
+import client from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { getCachedFolders } from '../hooks/useNotes';
 import { usePaletteShortcut } from '../hooks/usePaletteShortcut';
+import {
+  areSingleKeyShortcutsEnabled,
+  shouldIgnoreSingleKeyShortcut,
+} from '../utils/shortcutPreferences';
+import type { ApiResponse, Note, NoteInput, NoteStatus } from '../types';
 import styles from './Layout.module.css';
 
 const SIDEBAR_STORAGE_KEY = 'notes_sidebar_collapsed';
@@ -26,6 +33,8 @@ const ROUTE_TITLES: Record<string, string> = {
 export interface LayoutProps {
   children: ReactNode;
   onNewNoteClick?: () => void;
+  onQuickCreateNote?: (payload: NoteInput) => Promise<void>;
+  quickAddRef?: RefObject<QuickAddBarHandle | null>;
   folders?: string[];
   selectedFolder?: string;
   onSelectFolder?: (tag: string) => void;
@@ -35,38 +44,65 @@ export interface LayoutProps {
 }
 
 export default function Layout({
-  children, onNewNoteClick, folders, selectedFolder = '', onSelectFolder, onAddFolder, onOpenHelp, hasCustomPalette = false,
+  children,
+  onNewNoteClick,
+  onQuickCreateNote,
+  quickAddRef,
+  folders,
+  selectedFolder = '',
+  onSelectFolder,
+  onAddFolder,
+  onOpenHelp,
+  hasCustomPalette = false,
 }: LayoutProps) {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [isDefaultHelpOpen, setIsDefaultHelpOpen] = useState(false);
-  const [isLayoutPaletteOpen, setIsLayoutPaletteOpen] = useState(false);
+  const layoutPaletteRef = useRef<CommandPaletteHandle>(null);
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     try { return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true'; } catch { return false; }
   });
 
   usePaletteShortcut(() => {
-    if (!hasCustomPalette) setIsLayoutPaletteOpen(true);
+    if (!hasCustomPalette) {
+      layoutPaletteRef.current?.openSynchronously();
+    }
   });
 
   useEffect(() => {
     if (onOpenHelp) return;
     const handleHelpShortcut = (event: KeyboardEvent) => {
-      if (event.key !== '?' || event.metaKey || event.ctrlKey || event.altKey) return;
-      const activeEl = document.activeElement;
-      const isEditing =
-        activeEl instanceof HTMLInputElement ||
-        activeEl instanceof HTMLTextAreaElement ||
-        activeEl instanceof HTMLSelectElement ||
-        (activeEl instanceof HTMLElement && activeEl.isContentEditable);
-      if (isEditing) return;
+      if (event.key !== '?') return;
+      if (shouldIgnoreSingleKeyShortcut(event, { singleKeyEnabled: areSingleKeyShortcutsEnabled() })) {
+        return;
+      }
       event.preventDefault();
       setIsDefaultHelpOpen((prev) => !prev);
     };
     window.addEventListener('keydown', handleHelpShortcut);
     return () => window.removeEventListener('keydown', handleHelpShortcut);
   }, [onOpenHelp]);
+
+  const handleGlobalQuickCreate = async (title: string, tag: string, status?: NoteStatus) => {
+    const payload: NoteInput = {
+      title,
+      content: '',
+      tags: tag ? [tag] : [],
+      color: 'slate',
+      isPinned: false,
+      ...(status ? { status } : {}),
+    };
+    if (onQuickCreateNote) {
+      await onQuickCreateNote(payload);
+      return;
+    }
+    const response = await client.post<ApiResponse<Note>>('/notes', payload);
+    const created = response.data.data;
+    if (created) {
+      window.dispatchEvent(new CustomEvent<Note>('pinnate:note-created', { detail: created }));
+    }
+  };
 
   const triggerHelp = onOpenHelp || (() => setIsDefaultHelpOpen(true));
 
@@ -212,10 +248,14 @@ export default function Layout({
       </div>
 
       <MobileNavDock onQuickAddClick={onNewNoteClick} />
+      <QuickAddBar
+        ref={quickAddRef}
+        activeTag={selectedFolder}
+        onQuickCreate={handleGlobalQuickCreate}
+      />
       {!hasCustomPalette && (
         <CommandPalette
-          isOpen={isLayoutPaletteOpen}
-          onClose={() => setIsLayoutPaletteOpen(false)}
+          ref={layoutPaletteRef}
           notes={[]}
           onSelectNote={() => navigate('/dashboard')}
           onCreateNote={() => navigate('/dashboard')}

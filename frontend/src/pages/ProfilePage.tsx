@@ -4,12 +4,14 @@ import Layout from '../components/Layout';
 import { useAuth } from '../context/AuthContext';
 import { useNotes } from '../hooks/useNotes';
 import { formatDate } from '../utils/formatters';
+import { useSingleKeyShortcutsEnabled } from '../utils/shortcutPreferences';
 import styles from './ProfilePage.module.css';
 
 export default function ProfilePage() {
   const { user, logout } = useAuth();
   const { notes, allTags, errorMessage, fetchNotes } = useNotes();
   const [hasCopiedId, setHasCopiedId] = useState(false);
+  const [singleKeyEnabled, setSingleKeyEnabled] = useSingleKeyShortcutsEnabled();
 
   const safeNotes = Array.isArray(notes) ? notes.filter(Boolean) : [];
   const activeNotes = safeNotes.filter((n) => !Array.isArray(n.tags) || !n.tags.includes('archive'));
@@ -90,6 +92,27 @@ export default function ProfilePage() {
             <div className={styles.metaRow}>
               <span className={styles.metaKey}>Account Status</span>
               <span className={styles.metaValue}>Active</span>
+            </div>
+            <div className={styles.preferenceRow}>
+              <div className={styles.preferenceCopy}>
+                <label htmlFor="single-key-shortcuts-switch" className={styles.preferenceLabel}>
+                  Single key shortcuts
+                </label>
+                <span className={styles.preferenceHint}>
+                  Use Q, /, and T outside text fields. Ctrl+K always works.
+                </span>
+              </div>
+              <button
+                id="single-key-shortcuts-switch"
+                type="button"
+                role="switch"
+                aria-checked={singleKeyEnabled}
+                aria-label="Single key shortcuts"
+                className={`${styles.switchBtn} ${singleKeyEnabled ? styles.switchBtnOn : ''}`}
+                onClick={() => setSingleKeyEnabled(!singleKeyEnabled)}
+              >
+                <span className={styles.switchThumb} />
+              </button>
             </div>
           </div>
 

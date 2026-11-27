@@ -304,13 +304,42 @@
   color: var(--text-muted);
 }
 
-.columnEmptyHint {
-  padding: 20px 10px;
+.columnEmptyBox {
+  padding: 18px 10px;
   border-radius: var(--radius-sm);
   border: 1px dashed var(--border-subtle);
-  font-size: 0.8rem;
-  color: var(--text-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   text-align: center;
+}
+
+.columnEmptyHint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.columnEmptyAction {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-main);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.columnEmptyAction:hover {
+  background: var(--bg-subtle);
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .columnEmptyAction {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
 }
 
 .emptyBoard {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import DashboardPage from '../pages/DashboardPage';
 import { useAuth } from '../context/AuthContext';
@@ -90,6 +90,7 @@ describe('DashboardPage folder and All Notes state sync', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'All Notes' })).toBeInTheDocument();
     expect(screen.getByText('General Note')).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: /folders/i }));
     const yeaFolderBtn = screen.getByRole('button', { name: '#yea' });
     fireEvent.click(yeaFolderBtn);
     expect(screen.queryByText('General Note')).not.toBeInTheDocument();
@@ -214,5 +215,136 @@ describe('DashboardPage folder and All Notes state sync', () => {
     fireEvent.keyDown(window, { key: 'd' });
 
     expect(removeLocallyMock).toHaveBeenCalledWith('pinned-second');
+  });
+
+  it('shows focused inline first-run input on zero notes, saves unstaged on Enter, and ignores Q while palette is open', async () => {
+    const createNoteMock = jest.fn().mockResolvedValue({
+      id: 'first-1',
+      userId: 'u1',
+      title: 'Call dentist',
+      content: '',
+      color: 'slate',
+      isPinned: false,
+      tags: [],
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    });
+    mockedUseNotes.mockReturnValue({
+      notes: [],
+      isLoading: false,
+      searchQuery: '',
+      setSearchQuery: jest.fn(),
+      selectedTag: '',
+      setSelectedTag: jest.fn(),
+      errorMessage: '',
+      allTags: [],
+      addCustomFolder: jest.fn(),
+      fetchNotes: jest.fn(),
+      createNote: createNoteMock,
+      updateNote: jest.fn(),
+      deleteNote: jest.fn(),
+      togglePin: jest.fn(),
+      exportNotes: jest.fn(),
+      importNotes: jest.fn(),
+      removeNoteLocally: jest.fn(),
+      restoreNoteLocally: jest.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <DashboardPage />
+      </MemoryRouter>
+    );
+
+    const firstInput = screen.getByLabelText('First note input') as HTMLInputElement;
+    expect(document.activeElement).toBe(firstInput);
+    expect(screen.queryByText('Daily Brain Dump')).not.toBeInTheDocument();
+
+    fireEvent.change(firstInput, { target: { value: 'Call dentist' } });
+    fireEvent.keyDown(firstInput, { key: 'Enter', code: 'Enter' });
+
+    await waitFor(() => {
+      expect(createNoteMock).toHaveBeenCalledWith({
+        title: 'Call dentist',
+        content: '',
+        tags: [],
+        color: 'slate',
+        isPinned: false,
+      });
+    });
+
+    firstInput.blur();
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const paletteInput = screen.getByLabelText('Command or search notes');
+    expect(document.activeElement).toBe(paletteInput);
+
+    fireEvent.keyDown(window, { key: 'q' });
+    expect(screen.queryByLabelText('Quick note input')).not.toBeInTheDocument();
+  });
+
+  it('provides UndoToast when archiving a note from card menu', async () => {
+    const updateNoteMock = jest.fn().mockResolvedValue({
+      id: 'n-arch',
+      userId: 'u1',
+      title: 'Quarter Plan',
+      content: '',
+      color: 'slate',
+      isPinned: false,
+      tags: ['work', 'archive'],
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    });
+    mockedUseNotes.mockReturnValue({
+      notes: [
+        {
+          id: 'n-arch',
+          userId: 'u1',
+          title: 'Quarter Plan',
+          content: '',
+          color: 'slate',
+          isPinned: false,
+          tags: ['work'],
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+      isLoading: false,
+      searchQuery: '',
+      setSearchQuery: jest.fn(),
+      selectedTag: '',
+      setSelectedTag: jest.fn(),
+      errorMessage: '',
+      allTags: ['work'],
+      addCustomFolder: jest.fn(),
+      fetchNotes: jest.fn(),
+      createNote: jest.fn(),
+      updateNote: updateNoteMock,
+      deleteNote: jest.fn(),
+      togglePin: jest.fn(),
+      exportNotes: jest.fn(),
+      importNotes: jest.fn(),
+      removeNoteLocally: jest.fn(),
+      restoreNoteLocally: jest.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <DashboardPage />
+      </MemoryRouter>
+    );
+
+    const cardEl = screen.getByText('Quarter Plan').closest('article') as HTMLElement;
+    fireEvent.click(within(cardEl).getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Archive note' }));
+
+    await waitFor(() => {
+      expect(updateNoteMock).toHaveBeenCalledWith('n-arch', { tags: ['work', 'archive'] });
+    });
+
+    const undoBtn = await screen.findByRole('button', { name: /undo/i });
+    fireEvent.click(undoBtn);
+    await waitFor(() => {
+      expect(updateNoteMock).toHaveBeenLastCalledWith('n-arch', { tags: ['work'] });
+    });
   });
 });

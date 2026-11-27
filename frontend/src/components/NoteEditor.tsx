@@ -1,16 +1,15 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import NoteEditorHeader from './NoteEditorHeader';
-import EditorToolbar from './EditorToolbar';
 import NoteMetaRow from './NoteMetaRow';
 import NoteTagList from './NoteTagList';
 import { useDebouncedAutosave } from '../hooks/useDebouncedAutosave';
 import { downloadExportedNotes } from '../utils/noteExport';
 import type { Note, NoteInput, NoteColor, NoteStatus } from '../types';
 import styles from './NoteEditor.module.css';
+
+const TipTapSurface = lazy(() => import('./TipTapSurface'));
 
 export interface NoteEditorProps {
   note: Note | NoteInput | null;
@@ -35,19 +34,34 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
   const [showMetadata, setShowMetadata] = useState<boolean>(() => Boolean(note?.status && !note?.id));
   const [saveError, setSaveError] = useState<string>('');
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState<boolean>(false);
+  const [isBodyMountReady, setIsBodyMountReady] = useState<boolean>(false);
 
-  const editor = useEditor({
-    extensions: [StarterKit],
-    content: note?.content || '',
-    editorProps: { attributes: { class: styles.tiptapEditor } },
-    onUpdate: () => {
-      setContentVersion((prev) => prev + 1);
-    },
-  });
+  const editorGetterRef = useRef<(() => string) | null>(null);
+  const hasFocusedTitleRef = useRef<boolean>(false);
+  const initializedNoteRef = useRef<Note | NoteInput | null | undefined>(note);
+
+  useEffect(() => {
+    setIsBodyMountReady(true);
+  }, []);
+
+  const attachTitleRef = (node: HTMLInputElement | null) => {
+    if (node && isOpen && !hasFocusedTitleRef.current && !note?.id) {
+      hasFocusedTitleRef.current = true;
+      node.focus();
+    }
+  };
+
+  const registerContentGetter = useCallback((getter: (() => string) | null) => {
+    editorGetterRef.current = getter;
+  }, []);
+
+  const handleContentUpdate = useCallback(() => {
+    setContentVersion((prev) => prev + 1);
+  }, []);
 
   const getEditorContent = useCallback(
-    () => (editor && !editor.isDestroyed ? editor.getHTML() : ''),
-    [editor]
+    () => (editorGetterRef.current ? editorGetterRef.current() : (note?.content || '')),
+    [note?.content]
   );
 
   const { saveStatus, setSaveStatus, clearTimer } = useDebouncedAutosave({
@@ -64,12 +78,10 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
     onError: (msg) => setSaveError(msg),
   });
 
-  const initializedNoteRef = useRef<Note | NoteInput | null | undefined>(note);
-  const syncedEditorNoteRef = useRef<Note | NoteInput | null | undefined>(note);
-
   useEffect(() => {
     if (initializedNoteRef.current !== note) {
       initializedNoteRef.current = note;
+      hasFocusedTitleRef.current = false;
       setTitle(note?.title || '');
       setColor(note?.color || 'slate');
       setStatus(note?.status ?? null);
@@ -80,11 +92,7 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
       setSaveError('');
       setIsConfirmingDiscard(false);
     }
-    if (editor && !editor.isDestroyed && syncedEditorNoteRef.current !== note) {
-      syncedEditorNoteRef.current = note;
-      editor.commands.setContent(note?.content || '');
-    }
-  }, [note, editor]);
+  }, [note]);
 
   const requestClose = useCallback(() => {
     if (saveStatus === 'saving') return;
@@ -236,6 +244,7 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
             </div>
           )}
           <input
+            ref={attachTitleRef}
             type="text"
             className={styles.titleInput}
             value={title}
@@ -277,11 +286,19 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
             </>
           )}
 
-          {!isFocusMode && <EditorToolbar editor={editor} />}
-
-          <div className={styles.editorContent}>
-            <EditorContent editor={editor} />
-          </div>
+          {isBodyMountReady ? (
+            <Suspense fallback={<div className={styles.editorLoading}>Loading editor...</div>}>
+              <TipTapSurface
+                noteIdentity={note}
+                initialContent={note?.content || ''}
+                isFocusMode={isFocusMode}
+                onContentUpdate={handleContentUpdate}
+                registerContentGetter={registerContentGetter}
+              />
+            </Suspense>
+          ) : (
+            <div className={styles.editorLoading}>Loading editor...</div>
+          )}
         </div>
 
         <div className={styles.drawerFooter}>

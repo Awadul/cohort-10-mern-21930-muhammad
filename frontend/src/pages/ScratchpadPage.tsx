@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { Plus, ArrowUpRight, Columns3, Trash2, Download } from 'lucide-react';
 import Layout from '../components/Layout';
 import NoteCard from '../components/NoteCard';
@@ -61,7 +62,7 @@ export default function ScratchpadPage() {
       if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     };
   }, []);
-  usePaletteShortcut(() => setIsPaletteOpen(true));
+  usePaletteShortcut(() => flushSync(() => setIsPaletteOpen(true)));
 
   const showNotice = (text: string, isError = false) => {
     if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
@@ -70,11 +71,18 @@ export default function ScratchpadPage() {
   };
 
   const handleOpenNewNote = () => {
-    beginCaptureFlow('editor');
-    setActiveNoteForEdit(null);
-    setIsEditorOpen(true);
+    flushSync(() => {
+      beginCaptureFlow('editor');
+      setActiveNoteForEdit(null);
+      setIsEditorOpen(true);
+    });
   };
-  const handleSelectNote = (n: Note) => { setActiveNoteForEdit(n); setIsEditorOpen(true); };
+  const handleSelectNote = (n: Note) => {
+    flushSync(() => {
+      setActiveNoteForEdit(n);
+      setIsEditorOpen(true);
+    });
+  };
   const handleCloseEditor = () => {
     cancelCaptureFlow();
     setIsEditorOpen(false);

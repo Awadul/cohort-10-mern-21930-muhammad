@@ -4,6 +4,7 @@ import styles from './UndoToast.module.css';
 
 export interface UndoToastProps {
   noteTitle: string;
+  verb?: string;
   onUndo: () => void;
   onDismiss: () => void;
   durationMs?: number;
@@ -11,6 +12,7 @@ export interface UndoToastProps {
 
 export default function UndoToast({
   noteTitle,
+  verb = 'Deleted',
   onUndo,
   onDismiss,
   durationMs = 5000,
@@ -40,7 +42,7 @@ export default function UndoToast({
   return (
     <div className={styles.toastContainer} role="alert">
       <span className={styles.message}>
-        Deleted <strong>{noteTitle || 'Untitled'}</strong>
+        {verb} <strong>{noteTitle || 'Untitled'}</strong>
         <span className={styles.countdownBadge}>{secondsRemaining}s</span>
       </span>
       <button

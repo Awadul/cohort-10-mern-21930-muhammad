@@ -1,16 +1,25 @@
-import { useState, useEffect, useRef, type KeyboardEvent } from 'react';
+import {
+  useState,
+  useEffect,
+  useRef,
+  forwardRef,
+  useImperativeHandle,
+  type KeyboardEvent,
+} from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   Search, Plus, Pin, FileJson, FileText, User, LogOut,
-  Columns3, LayoutGrid, AlignJustify, BarChart3, PenLine, Archive, HelpCircle,
+  Columns3, LayoutGrid, AlignJustify, BarChart3, PenLine, Archive, HelpCircle, Keyboard,
 } from 'lucide-react';
+import { useSingleKeyShortcutsEnabled } from '../utils/shortcutPreferences';
 import type { Note } from '../types';
 import type { ViewMode } from './ViewModeToggle';
 import styles from './CommandPalette.module.css';
 
 export interface CommandPaletteProps {
-  isOpen: boolean;
-  onClose: () => void;
+  isOpen?: boolean;
+  onClose?: () => void;
   notes: Note[];
   onSelectNote: (note: Note) => void;
   onCreateNote: () => void;
@@ -22,6 +31,10 @@ export interface CommandPaletteProps {
   isGuest?: boolean;
 }
 
+export interface CommandPaletteHandle {
+  openSynchronously: () => void;
+}
+
 interface PaletteAction {
   id: string;
   label: string;
@@ -31,31 +44,63 @@ interface PaletteAction {
   run: () => void;
 }
 
-export default function CommandPalette({
-  isOpen,
-  onClose,
-  notes,
-  onSelectNote,
-  onCreateNote,
-  onTogglePinnedFilter,
-  onChangeViewMode,
-  onOpenHelp,
-  onExportNotes,
-  onLogout,
-  isGuest = false,
-}: CommandPaletteProps) {
+const CommandPalette = forwardRef<CommandPaletteHandle, CommandPaletteProps>(function CommandPalette(
+  {
+    isOpen: controlledIsOpen,
+    onClose: controlledOnClose,
+    notes,
+    onSelectNote,
+    onCreateNote,
+    onTogglePinnedFilter,
+    onChangeViewMode,
+    onOpenHelp,
+    onExportNotes,
+    onLogout,
+    isGuest = false,
+  },
+  forwardedRef
+) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isOpen = controlledIsOpen !== undefined ? controlledIsOpen : uncontrolledOpen;
+  const onClose = () => {
+    setUncontrolledOpen(false);
+    controlledOnClose?.();
+  };
+
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [singleKeyEnabled, setSingleKeyEnabled] = useSingleKeyShortcutsEnabled();
   const inputRef = useRef<HTMLInputElement>(null);
+  const hasFocusedOpenRef = useRef(false);
   const navigate = useNavigate();
+
+  useImperativeHandle(forwardedRef, () => ({
+    openSynchronously: () => {
+      flushSync(() => {
+        setSearchTerm('');
+        setSelectedIndex(0);
+        setUncontrolledOpen(true);
+      });
+      inputRef.current?.focus();
+    },
+  }));
 
   useEffect(() => {
     if (isOpen) {
       setSearchTerm('');
       setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 30);
+    } else {
+      hasFocusedOpenRef.current = false;
     }
   }, [isOpen]);
+
+  const attachInputRef = (node: HTMLInputElement | null) => {
+    inputRef.current = node;
+    if (node && isOpen && !hasFocusedOpenRef.current) {
+      hasFocusedOpenRef.current = true;
+      node.focus();
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -73,6 +118,15 @@ export default function CommandPalette({
       { id: 'nav-scratchpad', label: 'Open Scratchpad', icon: PenLine, run: () => { navigate('/scratchpad'); onClose(); } },
       { id: 'nav-archive', label: 'Open Archive', icon: Archive, run: () => { navigate('/archive'); onClose(); } },
     ] : []),
+    {
+      id: 'toggle-single-key-shortcuts',
+      label: singleKeyEnabled ? 'Turn off single key shortcuts' : 'Turn on single key shortcuts',
+      icon: Keyboard,
+      run: () => {
+        setSingleKeyEnabled(!singleKeyEnabled);
+        onClose();
+      },
+    },
     ...(onOpenHelp ? [{ id: 'help', label: 'Keyboard shortcuts', shortcut: '?', icon: HelpCircle, run: () => { onClose(); onOpenHelp(); } }] : []),
     ...(onExportNotes ? [
       { id: 'export-json', label: 'Export notes as JSON', icon: FileJson, run: () => { onExportNotes('json'); onClose(); } },
@@ -129,7 +183,7 @@ export default function CommandPalette({
         <div className={styles.searchHeader}>
           <Search size={18} className={styles.searchIcon} />
           <input
-            ref={inputRef}
+            ref={attachInputRef}
             type="text"
             className={styles.searchInput}
             placeholder="Type a command or search notes..."
@@ -180,4 +234,6 @@ export default function CommandPalette({
       </div>
     </div>
   );
-}
+});
+
+export default CommandPalette;

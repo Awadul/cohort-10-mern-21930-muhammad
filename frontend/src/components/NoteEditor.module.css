@@ -373,6 +373,12 @@
   margin-right: 0;
 }
 
+.editorLoading {
+  padding: 16px 0;
+  color: var(--text-subtle);
+  font-size: 13px;
+}
+
 .confirmActionsRow {
   display: flex;
   align-items: center;

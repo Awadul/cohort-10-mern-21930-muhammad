@@ -21,9 +21,9 @@ export default function SidebarFolders({
   const [isExpanded, setIsExpanded] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem(FOLDERS_EXPANDED_KEY);
-      return saved === null ? true : saved === 'true';
+      return saved === null ? false : saved === 'true';
     } catch {
-      return true;
+      return false;
     }
   });
   const [isModalOpen, setIsModalOpen] = useState(false);

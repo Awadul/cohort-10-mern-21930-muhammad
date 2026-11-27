@@ -36,7 +36,11 @@ describe('Layout collapsible sidebar', () => {
     expect(aside).toContainElement(collapseBtn);
 
     expect(screen.getAllByRole('link', { name: /test user/i })).toHaveLength(1);
+    expect(screen.queryByText('#work')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /folders/i }));
     expect(screen.getByText('#work')).toBeInTheDocument();
+    expect(localStorage.getItem('notes_folders_expanded')).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: /folders/i }));
     expect(screen.queryByText('#work')).not.toBeInTheDocument();

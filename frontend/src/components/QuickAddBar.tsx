@@ -1,4 +1,13 @@
-import { useState, useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
+import {
+  useState,
+  useEffect,
+  useRef,
+  useImperativeHandle,
+  forwardRef,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
+import { flushSync } from 'react-dom';
 import { Plus, X, Columns3 } from 'lucide-react';
 import {
   beginCaptureFlow,
@@ -6,6 +15,10 @@ import {
   cancelCaptureFlow,
   completeCaptureFlow,
 } from '../utils/localMetrics';
+import {
+  areSingleKeyShortcutsEnabled,
+  shouldIgnoreSingleKeyShortcut,
+} from '../utils/shortcutPreferences';
 import type { NoteStatus } from '../types';
 import styles from './QuickAddBar.module.css';
 
@@ -16,37 +29,46 @@ export interface QuickAddBarProps {
   expandSignal?: number;
 }
 
-export default function QuickAddBar({
-  activeTag,
-  onQuickCreate,
-  inputRef,
-  expandSignal = 0,
-}: QuickAddBarProps) {
+export interface QuickAddBarHandle {
+  openSynchronously: () => void;
+}
+
+const QuickAddBar = forwardRef<QuickAddBarHandle, QuickAddBarProps>(function QuickAddBar(
+  { activeTag, onQuickCreate, inputRef, expandSignal = 0 },
+  forwardedRef
+) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [content, setContent] = useState('');
   const [addToBoard, setAddToBoard] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorText, setErrorText] = useState('');
+  const [savedNotice, setSavedNotice] = useState('');
   const localInputRef = useRef<HTMLInputElement>(null);
   const resolvedRef = inputRef || localInputRef;
 
-  useEffect(() => {
-    const handleGlobalKeyDown = (event: globalThis.KeyboardEvent) => {
-      const pressedKey = event.key.toLowerCase();
-      if ((pressedKey !== 'q' && pressedKey !== 't') || event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-      }
-      const activeEl = document.activeElement;
-      const isEditingText =
-        activeEl instanceof HTMLInputElement ||
-        activeEl instanceof HTMLTextAreaElement ||
-        activeEl instanceof HTMLSelectElement ||
-        (activeEl instanceof HTMLElement && activeEl.isContentEditable);
-      if (isEditingText) return;
-
-      event.preventDefault();
+  const openAndFocusSynchronously = useRef<() => void>(() => {});
+  openAndFocusSynchronously.current = () => {
+    flushSync(() => {
       beginCaptureFlow('quick_add');
       setIsExpanded(true);
+    });
+    resolvedRef.current?.focus();
+  };
+
+  useImperativeHandle(forwardedRef, () => ({
+    openSynchronously: () => openAndFocusSynchronously.current(),
+  }));
+
+  useEffect(() => {
+    const handleGlobalKeyDown = (event: globalThis.KeyboardEvent) => {
+      const pressedKey = event.key?.toLowerCase();
+      if (pressedKey !== 'q' && pressedKey !== 't') return;
+      if (shouldIgnoreSingleKeyShortcut(event, { singleKeyEnabled: areSingleKeyShortcutsEnabled() })) {
+        return;
+      }
+
+      event.preventDefault();
+      openAndFocusSynchronously.current();
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
@@ -56,19 +78,15 @@ export default function QuickAddBar({
     if (expandSignal > 0) {
       beginCaptureFlow('quick_add');
       setIsExpanded(true);
-    }
-  }, [expandSignal]);
-
-  useEffect(() => {
-    if (isExpanded) {
       resolvedRef.current?.focus();
     }
-  }, [isExpanded, resolvedRef]);
+  }, [expandSignal, resolvedRef]);
 
   const handleKeyDown = async (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
       event.stopPropagation();
       cancelCaptureFlow();
+      setSavedNotice('');
       setIsExpanded(false);
       return;
     }
@@ -78,14 +96,18 @@ export default function QuickAddBar({
       const textToSave = content.trim();
       setIsSubmitting(true);
       setErrorText('');
+      setSavedNotice('');
       try {
         if (addToBoard) {
           await onQuickCreate(textToSave, activeTag, 'todo');
+          setSavedNotice('Added to To Do');
         } else {
           await onQuickCreate(textToSave, activeTag);
+          setSavedNotice('Saved to Notes');
         }
         completeCaptureFlow('quick_add', 1);
         setContent('');
+        resolvedRef.current?.focus();
       } catch (err) {
         console.error('Quick add failed:', err);
         setErrorText('Failed to save note. Try again.');
@@ -105,10 +127,7 @@ export default function QuickAddBar({
         <button
           type="button"
           className={styles.collapsedPill}
-          onClick={() => {
-            beginCaptureFlow('quick_add');
-            setIsExpanded(true);
-          }}
+          onClick={() => openAndFocusSynchronously.current()}
           aria-label="Quick add a note"
           title="Quick add a note (Q)"
         >
@@ -127,6 +146,11 @@ export default function QuickAddBar({
           {errorText}
         </div>
       )}
+      {!errorText && savedNotice && (
+        <div className={styles.savedNotice} role="status">
+          {savedNotice}
+        </div>
+      )}
       <div className={styles.container}>
         <span className={styles.pinIcon} aria-hidden="true">
           <Plus size={18} />
@@ -141,6 +165,7 @@ export default function QuickAddBar({
           onChange={(event) => {
             setContent(event.target.value);
             if (errorText) setErrorText('');
+            if (savedNotice) setSavedNotice('');
           }}
           onKeyDown={handleKeyDown}
           aria-label="Quick note input"
@@ -156,7 +181,7 @@ export default function QuickAddBar({
           title="Add straight to Board (To Do)"
         >
           <Columns3 size={12} />
-          <span>{addToBoard ? 'Board: To Do' : 'Add to Board'}</span>
+          <span>{addToBoard ? 'Board: To Do' : 'Add to board'}</span>
         </button>
         <kbd className={styles.hintKey}>{isSubmitting ? 'SAVING' : 'ENTER'}</kbd>
         <button
@@ -164,6 +189,7 @@ export default function QuickAddBar({
           className={styles.closeBtn}
           onClick={() => {
             cancelCaptureFlow();
+            setSavedNotice('');
             setIsExpanded(false);
           }}
           aria-label="Collapse quick add"
@@ -174,4 +200,6 @@ export default function QuickAddBar({
       </div>
     </div>
   );
-}
+});
+
+export default QuickAddBar;

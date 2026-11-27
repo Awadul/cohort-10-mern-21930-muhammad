@@ -116,4 +116,20 @@ describe('CommandPalette Component', () => {
     fireEvent.click(screen.getByText('Keyboard shortcuts'));
     expect(onOpenHelp).toHaveBeenCalledTimes(1);
   });
+
+  it('focuses search input synchronously on open and toggles single key shortcuts action', () => {
+    localStorage.clear();
+    const onClose = jest.fn();
+    renderComponent({ onClose });
+
+    const input = screen.getByLabelText('Command or search notes');
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.change(input, { target: { value: 'single key' } });
+    const toggleAction = screen.getByRole('button', { name: 'Turn off single key shortcuts' });
+    fireEvent.click(toggleAction);
+
+    expect(localStorage.getItem('pinnate_single_key_shortcuts')).toBe('false');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

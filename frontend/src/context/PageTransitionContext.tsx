@@ -77,6 +77,7 @@ export function PageTransitionProvider({ children }: { children: ReactNode }) {
 
   const startFogTransition = useCallback(
     (to: string) => {
+      void import('../pages/AuthSplitLayout');
       controlsRef.current?.stop();
       cancelAnimationFrame(rafRef.current);
 

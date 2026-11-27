@@ -1,4 +1,9 @@
 import { useEffect, useState } from 'react';
+import {
+  hasOpenModalOrPalette,
+  shouldIgnoreSingleKeyShortcut,
+  useSingleKeyShortcutsEnabled,
+} from '../utils/shortcutPreferences';
 import type { Note } from '../types';
 
 export interface UseWorkspaceKeyboardNavOptions {
@@ -29,8 +34,8 @@ export function useWorkspaceKeyboardNav({
   onFocusQuickAdd,
 }: UseWorkspaceKeyboardNavOptions) {
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
+  const [singleKeyEnabled] = useSingleKeyShortcutsEnabled();
 
-  // Reset focus when notes change or get empty
   useEffect(() => {
     if (notes.length === 0) {
       setFocusedIndex(-1);
@@ -41,7 +46,7 @@ export function useWorkspaceKeyboardNav({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (isModalOpen || isDisabled || !event.key) return;
+      if (isModalOpen || isDisabled || hasOpenModalOrPalette() || !event.key) return;
 
       const activeEl = document.activeElement;
       const isInteractiveElement =
@@ -51,24 +56,38 @@ export function useWorkspaceKeyboardNav({
         activeEl instanceof HTMLButtonElement ||
         (activeEl instanceof HTMLElement &&
           (activeEl.isContentEditable ||
-            Boolean(activeEl.closest('[role="menu"], [role="dialog"]'))));
+            Boolean(activeEl.closest('[role="menu"], [role="dialog"], [aria-modal="true"]'))));
 
       if (isInteractiveElement) return;
 
-      const keyLower = event.key.toLowerCase();
-
-      // Handle hotkeys
-      if (event.key === 'j' || event.key === 'ArrowDown') {
+      if (event.key === 'ArrowDown') {
         event.preventDefault();
         setFocusedIndex((prev) => (notes.length === 0 ? -1 : (prev + 1) % notes.length));
-      } else if (event.key === 'k' || event.key === 'ArrowUp') {
+        return;
+      }
+      if (event.key === 'ArrowUp') {
         event.preventDefault();
-        setFocusedIndex((prev) =>
-          notes.length === 0 ? -1 : (prev - 1 + notes.length) % notes.length
-        );
-      } else if (event.key === 'Enter' && focusedIndex >= 0 && notes[focusedIndex]) {
+        setFocusedIndex((prev) => (notes.length === 0 ? -1 : (prev - 1 + notes.length) % notes.length));
+        return;
+      }
+      if (event.key === 'Enter' && focusedIndex >= 0 && notes[focusedIndex]) {
         event.preventDefault();
         onSelectNote(notes[focusedIndex]);
+        return;
+      }
+
+      if (shouldIgnoreSingleKeyShortcut(event, { singleKeyEnabled, isModalOpen })) {
+        return;
+      }
+
+      const keyLower = event.key.toLowerCase();
+
+      if (event.key === 'j') {
+        event.preventDefault();
+        setFocusedIndex((prev) => (notes.length === 0 ? -1 : (prev + 1) % notes.length));
+      } else if (event.key === 'k') {
+        event.preventDefault();
+        setFocusedIndex((prev) => (notes.length === 0 ? -1 : (prev - 1 + notes.length) % notes.length));
       } else if (keyLower === 'p' && focusedIndex >= 0 && notes[focusedIndex]) {
         event.preventDefault();
         const note = notes[focusedIndex];
@@ -100,6 +119,8 @@ export function useWorkspaceKeyboardNav({
     notes,
     focusedIndex,
     isModalOpen,
+    isDisabled,
+    singleKeyEnabled,
     onSelectNote,
     onTogglePin,
     onDeleteNote,

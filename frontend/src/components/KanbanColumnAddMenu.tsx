@@ -25,7 +25,15 @@ export default function KanbanColumnAddMenu({
 }: KanbanColumnAddMenuProps) {
   const [filterText, setFilterText] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
+  const didFocusSearchRef = useRef(false);
   const rect = anchorEl.getBoundingClientRect();
+
+  const attachSearchRef = (node: HTMLInputElement | null) => {
+    if (node && !didFocusSearchRef.current) {
+      didFocusSearchRef.current = true;
+      node.focus();
+    }
+  };
 
   const top = Math.min(rect.bottom + 6, Math.max(12, window.innerHeight - 300));
   const right = Math.max(12, window.innerWidth - rect.right);
@@ -87,13 +95,13 @@ export default function KanbanColumnAddMenu({
       <div className={styles.popoverSearchBox}>
         <Search size={13} className={styles.popoverSearchIcon} />
         <input
+          ref={attachSearchRef}
           type="text"
           className={styles.popoverSearchInput}
           value={filterText}
           onChange={(e) => setFilterText(e.target.value)}
           placeholder="Add existing note…"
           aria-label="Filter existing notes"
-          autoFocus
         />
       </div>
 

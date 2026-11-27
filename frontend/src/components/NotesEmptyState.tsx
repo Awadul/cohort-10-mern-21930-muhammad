@@ -1,94 +1,112 @@
-import { FileText, Sparkles } from 'lucide-react';
+import { useState, useRef, type KeyboardEvent } from 'react';
 import styles from '../pages/DashboardPage.module.css';
-import type { NoteInput } from '../types';
 
 export interface NotesEmptyStateProps {
   searchQuery: string;
   activeFolder?: string;
-  emptyTitle?: string;
-  emptySubtitle?: string;
+  isPinnedFilter?: boolean;
   onCreateNote: () => void;
-  onApplyTemplate?: (template: NoteInput) => void;
+  onQuickFirstSave?: (title: string) => Promise<void>;
+  onClearSearch?: () => void;
+  onShowAllNotes?: () => void;
 }
-
-const TEMPLATES: Array<{ label: string; note: NoteInput }> = [
-  {
-    label: 'Daily Brain Dump',
-    note: {
-      title: 'Daily Brain Dump',
-      content: '<p><strong>Top Priorities:</strong></p><ul><li></li><li></li></ul><p><strong>Quick Notes:</strong></p>',
-      tags: ['journal'],
-      color: 'sand',
-      isPinned: false,
-    },
-  },
-  {
-    label: 'Sprint Checklist',
-    note: {
-      title: 'Sprint Checklist',
-      content: '<p><strong>To Do:</strong></p><ul><li></li></ul><p><strong>Decisions:</strong></p>',
-      tags: ['work'],
-      color: 'teal',
-      isPinned: false,
-    },
-  },
-  {
-    label: 'Meeting Recap',
-    note: {
-      title: 'Meeting Recap',
-      content: '<p><strong>Attendees:</strong></p><p><strong>Action Items:</strong></p><ul><li></li></ul>',
-      tags: ['meeting'],
-      color: 'lavender',
-      isPinned: false,
-    },
-  },
-];
 
 export default function NotesEmptyState({
   searchQuery,
   activeFolder = '',
-  emptyTitle,
-  emptySubtitle,
+  isPinnedFilter = false,
   onCreateNote,
-  onApplyTemplate,
+  onQuickFirstSave,
+  onClearSearch,
+  onShowAllNotes,
 }: NotesEmptyStateProps) {
+  const [firstNoteTitle, setFirstNoteTitle] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const hasAutoFocusedRef = useRef(false);
+
+  const attachFirstInputRef = (node: HTMLInputElement | null) => {
+    if (node && !hasAutoFocusedRef.current) {
+      hasAutoFocusedRef.current = true;
+      node.focus();
+    }
+  };
+
+  if (searchQuery) {
+    return (
+      <div className={styles.emptyState}>
+        <p className={styles.emptyTitle}>No notes match your search.</p>
+        {onClearSearch && (
+          <button type="button" className={styles.secondaryBtn} onClick={onClearSearch}>
+            Clear search
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (isPinnedFilter) {
+    return (
+      <div className={styles.emptyState}>
+        <p className={styles.emptyTitle}>No pinned notes yet.</p>
+        {onShowAllNotes && (
+          <button type="button" className={styles.secondaryBtn} onClick={onShowAllNotes}>
+            Show all notes
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (activeFolder) {
+    return (
+      <div className={styles.emptyState}>
+        <p className={styles.emptyTitle}>No notes in #{activeFolder} yet.</p>
+        <button type="button" className={styles.primaryButton} onClick={onCreateNote}>
+          New note
+        </button>
+      </div>
+    );
+  }
+
+  const handleKeyDown = async (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter' || !firstNoteTitle.trim() || isSaving || !onQuickFirstSave) return;
+    event.preventDefault();
+    const titleToSave = firstNoteTitle.trim();
+    setIsSaving(true);
+    setSaveError('');
+    try {
+      await onQuickFirstSave(titleToSave);
+      setFirstNoteTitle('');
+    } catch (err) {
+      console.error('Failed to save first note:', err);
+      setSaveError('Could not save note. Try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <div className={styles.emptyState}>
-      <FileText size={40} color="var(--text-subtle)" />
-      <h4 className={styles.emptyTitle}>
-        {searchQuery
-          ? 'No notes matched your search'
-          : emptyTitle || (activeFolder ? `No notes in #${activeFolder} yet` : 'No notes here yet')}
-      </h4>
-      <p className={styles.emptySubtitle}>
-        {searchQuery
-          ? 'Try searching with different keywords or clear the active folder filter.'
-          : emptySubtitle || 'Start by creating a note or pick a quick starter template below.'}
-      </p>
-
-      {!searchQuery && (
-        <>
-          <button type="button" className={styles.primaryButton} onClick={onCreateNote}>
-            {activeFolder ? `Add Note to #${activeFolder}` : 'Create First Note'}
-          </button>
-
-          {onApplyTemplate && (
-            <div className={styles.starterTemplatesGrid}>
-              {TEMPLATES.map((tpl) => (
-                <button
-                  key={tpl.label}
-                  type="button"
-                  className={styles.templateBtn}
-                  onClick={() => onApplyTemplate(tpl.note)}
-                >
-                  <Sparkles size={14} />
-                  <span>{tpl.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </>
-      )}
+      <div className={styles.firstRunBox}>
+        <input
+          ref={attachFirstInputRef}
+          type="text"
+          className={styles.firstRunInput}
+          placeholder="Write your first note..."
+          aria-label="First note input"
+          value={firstNoteTitle}
+          disabled={isSaving}
+          onChange={(e) => {
+            setFirstNoteTitle(e.target.value);
+            if (saveError) setSaveError('');
+          }}
+          onKeyDown={handleKeyDown}
+        />
+        <p className={styles.emptySubtitle}>
+          {saveError || 'Press Enter to save.'}
+        </p>
+      </div>
     </div>
   );
 }

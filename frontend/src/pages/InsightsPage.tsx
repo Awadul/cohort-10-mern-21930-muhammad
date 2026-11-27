@@ -60,6 +60,13 @@ export default function InsightsPage() {
 
         {isLoading ? (
           <div className={styles.loadingState} aria-busy="true">Loading progress…</div>
+        ) : safeNotes.length === 0 ? (
+          <div className={styles.emptyState}>
+            <p className={styles.emptyStateText}>Move a note on your Board to see progress here.</p>
+            <button type="button" className={styles.linkBtn} onClick={() => navigate('/dashboard')}>
+              Open All Notes
+            </button>
+          </div>
         ) : (
           <>
             <div className={styles.chartsGrid}>

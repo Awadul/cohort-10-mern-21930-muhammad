@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, type DragEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Plus } from 'lucide-react';
 import KanbanCard from './KanbanCard';
 import KanbanColumnAddMenu from './KanbanColumnAddMenu';
@@ -17,6 +18,12 @@ const COLUMNS: ColumnDef[] = [
   { status: 'in_progress', label: 'In Progress', accentClass: styles.dotInProgress },
   { status: 'done', label: 'Done', accentClass: styles.dotDone },
 ];
+
+const EMPTY_COLUMN_MESSAGES: Record<NoteStatus, string> = {
+  todo: 'Nothing in To Do yet.',
+  in_progress: 'Nothing in Progress yet.',
+  done: "Drop a note here when it's done.",
+};
 
 export interface KanbanBoardProps {
   notes: Note[];
@@ -126,7 +133,9 @@ export default function KanbanBoard({
                   className={styles.columnAddBtn}
                   onClick={(e) => {
                     const btn = e.currentTarget;
-                    setOpenAddMenu((prev) => (prev?.status === col.status ? null : { status: col.status, anchorEl: btn }));
+                    flushSync(() => {
+                      setOpenAddMenu((prev) => (prev?.status === col.status ? null : { status: col.status, anchorEl: btn }));
+                    });
                   }}
                   aria-haspopup="dialog"
                   aria-expanded={isMenuForCol}
@@ -139,7 +148,16 @@ export default function KanbanBoard({
 
               <div className={styles.cardList}>
                 {columnNotes.length === 0 ? (
-                  <p className={styles.columnEmptyHint}>Drop a note here or click +</p>
+                  <div className={styles.columnEmptyBox}>
+                    <p className={styles.columnEmptyHint}>{EMPTY_COLUMN_MESSAGES[col.status]}</p>
+                    <button
+                      type="button"
+                      className={styles.columnEmptyAction}
+                      onClick={() => onCreateInColumn(col.status)}
+                    >
+                      New note
+                    </button>
+                  </div>
                 ) : (
                   columnNotes.map((note) => (
                     <KanbanCard

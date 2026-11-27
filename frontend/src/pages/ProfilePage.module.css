@@ -206,3 +206,65 @@
     min-height: 44px;
   }
 }
+
+.preferenceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.preferenceCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.preferenceLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.preferenceHint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.switchBtn {
+  position: relative;
+  width: 48px;
+  min-width: 48px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--border-dark);
+  background-color: var(--bg-muted);
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  transition: background-color 140ms ease;
+}
+
+.switchBtn::after {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}
+
+.switchBtnOn {
+  background-color: var(--accent-ink);
+}
+
+.switchThumb {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-surface);
+  transition: transform 140ms var(--ease-tactile);
+}
+
+.switchBtnOn .switchThumb {
+  transform: translateX(20px);
+}

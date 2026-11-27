@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, type ChangeEvent } from 'react';
+import { useState, useRef, useEffect, useCallback, type ChangeEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { Pin, Plus, Archive, Trash2 } from 'lucide-react';
 import Layout from '../components/Layout';
@@ -8,8 +9,8 @@ import NoteEditor from '../components/NoteEditor';
 import ExportImportActions from '../components/ExportImportActions';
 import NotesEmptyState from '../components/NotesEmptyState';
 import BentoStatsBar from '../components/BentoStatsBar';
-import CommandPalette from '../components/CommandPalette';
-import QuickAddBar from '../components/QuickAddBar';
+import CommandPalette, { type CommandPaletteHandle } from '../components/CommandPalette';
+import type { QuickAddBarHandle } from '../components/QuickAddBar';
 import UndoToast from '../components/UndoToast';
 import ViewModeToggle, { type ViewMode } from '../components/ViewModeToggle';
 import KanbanBoard from '../components/KanbanBoard';
@@ -30,6 +31,7 @@ import {
   cancelStageMoveFlow,
   completeStageMoveFlow,
 } from '../utils/localMetrics';
+import { hasOpenModalOrPalette } from '../utils/shortcutPreferences';
 import type { Note, NoteInput, NoteStatus } from '../types';
 import styles from './DashboardPage.module.css';
 
@@ -56,10 +58,9 @@ export default function DashboardPage() {
 
   const [activeNoteForEdit, setActiveNoteForEdit] = useState<Note | NoteInput | null>(null);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
-  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isMobileFolderModalOpen, setIsMobileFolderModalOpen] = useState(false);
-  const [quickAddExpandCount, setQuickAddExpandCount] = useState(0);
+  const [archivedUndo, setArchivedUndo] = useState<{ label: string; items: Array<{ id: string; prevTags: string[] }> } | null>(null);
   const [statusNotice, setStatusNotice] = useState<{ text: string; isError?: boolean; actionLabel?: string; onAction?: () => void } | null>(null);
   const [filterMode, setFilterMode] = useState('all');
   const [isSelectionMode, setIsSelectionMode] = useState(false);
@@ -74,7 +75,8 @@ export default function DashboardPage() {
     }
   });
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const quickAddInputRef = useRef<HTMLInputElement>(null);
+  const quickAddRef = useRef<QuickAddBarHandle>(null);
+  const commandPaletteRef = useRef<CommandPaletteHandle>(null);
 
   useEffect(() => {
     try {
@@ -102,7 +104,11 @@ export default function DashboardPage() {
     }
   }, []);
 
-  usePaletteShortcut(() => setIsPaletteOpen(true));
+  const openCommandPalette = useCallback(() => {
+    commandPaletteRef.current?.openSynchronously();
+  }, []);
+
+  usePaletteShortcut(openCommandPalette);
 
   const { deletedNote, triggerSoftDelete, undoDelete, dismissToast } = useSoftDelete({
     onPermanentDelete: deleteNote, onRestoreNote: restoreNoteLocally, onRemoveFromState: removeNoteLocally,
@@ -151,25 +157,27 @@ export default function DashboardPage() {
   };
 
   const openEditor = (targetNote: Note | NoteInput | null = null) => {
-    if (targetNote && 'id' in targetNote && targetNote.id) {
-      beginStageMoveFlow('editor');
-      setActiveNoteForEdit(targetNote);
-    } else if (targetNote) {
-      beginCaptureFlow('editor');
-      setActiveNoteForEdit(targetNote);
-    } else if (selectedTag) {
-      beginCaptureFlow('editor');
-      setActiveNoteForEdit({ tags: [selectedTag] });
-    } else {
-      beginCaptureFlow('editor');
-      setActiveNoteForEdit(null);
-    }
-    setIsEditorOpen(true);
+    flushSync(() => {
+      if (targetNote && 'id' in targetNote && targetNote.id) {
+        beginStageMoveFlow('editor');
+        setActiveNoteForEdit(targetNote);
+      } else if (targetNote) {
+        beginCaptureFlow('editor');
+        setActiveNoteForEdit(targetNote);
+      } else if (selectedTag) {
+        beginCaptureFlow('editor');
+        setActiveNoteForEdit({ tags: [selectedTag] });
+      } else {
+        beginCaptureFlow('editor');
+        setActiveNoteForEdit(null);
+      }
+      setIsEditorOpen(true);
+    });
   };
 
   const { focusedIndex } = useWorkspaceKeyboardNav({
     notes: orderedNotes,
-    isModalOpen: isEditorOpen || isPaletteOpen || isHelpOpen || isMobileFolderModalOpen,
+    isModalOpen: isEditorOpen || isHelpOpen || isMobileFolderModalOpen,
     isDisabled: viewMode === 'board',
     onSelectNote: openEditor,
     onTogglePin: togglePin,
@@ -179,8 +187,7 @@ export default function DashboardPage() {
     onToggleHelp: () => setIsHelpOpen((prev) => !prev),
     onFocusSearch: () => searchInputRef.current?.focus(),
     onFocusQuickAdd: () => {
-      setQuickAddExpandCount((prev) => prev + 1);
-      setTimeout(() => quickAddInputRef.current?.focus(), 0);
+      quickAddRef.current?.openSynchronously();
     },
   });
 
@@ -206,7 +213,7 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!isSelectionMode) return;
     const handleEscapeSelection = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isEditorOpen && !isPaletteOpen && !isHelpOpen) {
+      if (event.key === 'Escape' && !isEditorOpen && !isHelpOpen && !hasOpenModalOrPalette()) {
         setIsSelectionMode(false);
         setIsConfirmingBatchDelete(false);
         setSelectedNoteIds([]);
@@ -214,7 +221,7 @@ export default function DashboardPage() {
     };
     window.addEventListener('keydown', handleEscapeSelection);
     return () => window.removeEventListener('keydown', handleEscapeSelection);
-  }, [isSelectionMode, isEditorOpen, isPaletteOpen, isHelpOpen]);
+  }, [isSelectionMode, isEditorOpen, isHelpOpen]);
 
   const toggleSelectNote = (id: string) => {
     setIsSelectionMode(true);
@@ -257,6 +264,7 @@ export default function DashboardPage() {
   const handleBatchArchive = async () => {
     if (selectedNoteIds.length === 0) return;
     const chosen = safeNotes.filter((n) => selectedNoteIds.includes(n.id));
+    const undoItems = chosen.map((n) => ({ id: n.id, prevTags: Array.isArray(n.tags) ? [...n.tags] : [] }));
     try {
       await Promise.all(
         chosen.map((n) => {
@@ -266,7 +274,10 @@ export default function DashboardPage() {
           return updateNote(n.id, { tags: nextTags });
         })
       );
-      setStatusNotice({ text: `Archived ${chosen.length} ${chosen.length === 1 ? 'note' : 'notes'}.` });
+      setArchivedUndo({
+        label: `${chosen.length} ${chosen.length === 1 ? 'note' : 'notes'}`,
+        items: undoItems,
+      });
       resetSelection();
     } catch (err) {
       console.error('Batch archive failed:', err);
@@ -286,20 +297,36 @@ export default function DashboardPage() {
   };
 
   const handleToggleArchiveNote = async (target: Note) => {
-    const isArchived = Array.isArray(target.tags) && target.tags.includes('archive');
+    const previousTags = Array.isArray(target.tags) ? [...target.tags] : [];
+    const isArchived = previousTags.includes('archive');
     const nextTags = isArchived
-      ? (target.tags || []).filter((tag) => tag !== 'archive')
-      : [...(target.tags || []), 'archive'];
+      ? previousTags.filter((tag) => tag !== 'archive')
+      : [...previousTags, 'archive'];
     try {
       await updateNote(target.id, { tags: nextTags });
-      setStatusNotice({
-        text: isArchived
-          ? `Restored "${target.title || 'Untitled'}" from Archive.`
-          : `Moved "${target.title || 'Untitled'}" to Archive.`,
-      });
+      if (!isArchived) {
+        setArchivedUndo({
+          label: target.title || 'Untitled',
+          items: [{ id: target.id, prevTags: previousTags }],
+        });
+      } else {
+        setStatusNotice({ text: `Restored "${target.title || 'Untitled'}" from Archive.` });
+      }
     } catch (err) {
       console.error('Toggle archive note failed:', err);
       setStatusNotice({ text: 'Could not update archive status. Please try again.', isError: true });
+    }
+  };
+
+  const handleUndoArchive = async () => {
+    if (!archivedUndo) return;
+    const { items } = archivedUndo;
+    setArchivedUndo(null);
+    try {
+      await Promise.all(items.map((item) => updateNote(item.id, { tags: item.prevTags })));
+    } catch (err) {
+      console.error('Undo archive failed:', err);
+      setStatusNotice({ text: 'Could not undo archive. Please try again.', isError: true });
     }
   };
 
@@ -353,9 +380,22 @@ export default function DashboardPage() {
       ? 'Pinned Notes'
       : 'All Notes';
 
+  const handleDashboardQuickCreate = async (payload: NoteInput) => {
+    await createNote(payload);
+    if (viewMode === 'board' && !payload.status) {
+      setStatusNotice({
+        text: `Saved "${payload.title || 'Untitled'}" to All Notes.`,
+        actionLabel: 'Switch to Grid',
+        onAction: () => handleChangeViewMode('grid'),
+      });
+    }
+  };
+
   return (
     <Layout
       onNewNoteClick={() => openEditor(null)}
+      onQuickCreateNote={handleDashboardQuickCreate}
+      quickAddRef={quickAddRef}
       folders={safeTags}
       selectedFolder={selectedTag}
       onSelectFolder={handleSelectFolder}
@@ -404,13 +444,13 @@ export default function DashboardPage() {
             value={searchQuery}
             onChange={setSearchQuery}
             onClear={() => setSearchQuery('')}
-            onOpenCommandPalette={() => setIsPaletteOpen(true)}
+            onOpenCommandPalette={openCommandPalette}
           />
           <ViewModeToggle currentMode={viewMode} onChangeMode={handleChangeViewMode} />
           <ExportImportActions
             onExport={handleScopedExport}
             onImportFile={handleImportFileChange}
-            onOpenCommandPalette={() => setIsPaletteOpen(true)}
+            onOpenCommandPalette={openCommandPalette}
             selectedCount={selectedNoteIds.length}
             activeFolder={selectedTag}
             folderCount={
@@ -457,14 +497,6 @@ export default function DashboardPage() {
             aria-label="Add folder"
           >
             <Plus size={13} /> Folder
-          </button>
-          <button
-            type="button"
-            className={styles.tagChip}
-            onClick={() => setQuickAddExpandCount((prev) => prev + 1)}
-            aria-label="Open quick add"
-          >
-            <Plus size={13} /> Quick add
           </button>
         </div>
 
@@ -521,7 +553,7 @@ export default function DashboardPage() {
         <BentoStatsBar
           totalNotes={activeNotes.length} pinnedCount={pinnedCount} totalTags={safeTags.length}
           activeFilter={filterMode === 'pinned' ? 'pinned' : 'all'}
-          onOpenCommandPalette={() => setIsPaletteOpen(true)}
+          onOpenCommandPalette={openCommandPalette}
           onFilterAll={() => handleSelectFolder('')}
           onFilterPinned={() => setFilterMode((prev) => (prev === 'pinned' ? 'all' : 'pinned'))}
         />
@@ -558,13 +590,20 @@ export default function DashboardPage() {
           <NotesEmptyState
             searchQuery={searchQuery}
             activeFolder={selectedTag}
+            isPinnedFilter={filterMode === 'pinned'}
             onCreateNote={() => openEditor(null)}
-            onApplyTemplate={(tpl) =>
-              openEditor({
-                ...tpl,
-                tags: Array.from(new Set([...(tpl.tags || []), ...(selectedTag ? [selectedTag] : [])])),
-              })
-            }
+            onClearSearch={() => setSearchQuery('')}
+            onShowAllNotes={() => setFilterMode('all')}
+            onQuickFirstSave={async (firstTitle) => {
+              await createNote({
+                title: firstTitle,
+                content: '',
+                tags: [],
+                color: 'slate',
+                isPinned: false,
+              });
+              completeCaptureFlow('quick_add', 2);
+            }}
           />
         ) : (
           <>
@@ -583,29 +622,6 @@ export default function DashboardPage() {
           </>
         )}
 
-        <QuickAddBar
-          activeTag={selectedTag}
-          inputRef={quickAddInputRef}
-          expandSignal={quickAddExpandCount}
-          onQuickCreate={async (title, tag, status) => {
-            await createNote({
-              title,
-              content: '',
-              tags: tag ? [tag] : [],
-              color: 'slate',
-              isPinned: false,
-              ...(status ? { status } : {}),
-            });
-            if (viewMode === 'board' && !status) {
-              setStatusNotice({
-                text: `Saved "${title}" to All Notes.`,
-                actionLabel: 'Switch to Grid',
-                onAction: () => handleChangeViewMode('grid'),
-              });
-            }
-          }}
-        />
-
         <NoteEditor
           note={activeNoteForEdit} isOpen={isEditorOpen}
           onClose={() => {
@@ -616,10 +632,23 @@ export default function DashboardPage() {
           }}
           onSave={async (payload) => {
             if (payload.id) {
+              const previousTags =
+                activeNoteForEdit && 'tags' in activeNoteForEdit && Array.isArray(activeNoteForEdit.tags)
+                  ? activeNoteForEdit.tags
+                  : [];
+              const nextTags = Array.isArray(payload.tags) ? payload.tags : [];
+              const wasArchived = previousTags.includes('archive');
+              const isNowArchived = nextTags.includes('archive');
               const previousStatus =
                 activeNoteForEdit && 'status' in activeNoteForEdit ? (activeNoteForEdit.status ?? null) : null;
               const nextStatus = payload.status ?? null;
               await updateNote(payload.id, payload);
+              if (!wasArchived && isNowArchived) {
+                setArchivedUndo({
+                  label: payload.title || 'Untitled',
+                  items: [{ id: payload.id, prevTags: previousTags }],
+                });
+              }
               if (previousStatus !== nextStatus) {
                 completeStageMoveFlow('editor', 2);
               } else {
@@ -633,7 +662,8 @@ export default function DashboardPage() {
         />
 
         <CommandPalette
-          isOpen={isPaletteOpen} onClose={() => setIsPaletteOpen(false)} notes={activeNotes}
+          ref={commandPaletteRef}
+          notes={activeNotes}
           onSelectNote={openEditor} onCreateNote={() => openEditor(null)}
           onTogglePinnedFilter={() => setFilterMode((prev) => (prev === 'pinned' ? 'all' : 'pinned'))}
           onChangeViewMode={handleChangeViewMode}
@@ -652,6 +682,14 @@ export default function DashboardPage() {
         />
 
         {deletedNote && <UndoToast noteTitle={deletedNote.title} onUndo={undoDelete} onDismiss={dismissToast} />}
+        {!deletedNote && archivedUndo && (
+          <UndoToast
+            verb="Archived"
+            noteTitle={archivedUndo.label}
+            onUndo={() => void handleUndoArchive()}
+            onDismiss={() => setArchivedUndo(null)}
+          />
+        )}
         <KeyboardHelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
       </div>
     </Layout>

@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ProfilePage from '../pages/ProfilePage';
 import { useAuth } from '../context/AuthContext';
 import { useNotes } from '../hooks/useNotes';
+import { SINGLE_KEY_SHORTCUTS_KEY } from '../utils/shortcutPreferences';
 
 jest.mock('../context/AuthContext');
 jest.mock('../hooks/useNotes');
@@ -80,5 +81,11 @@ describe('ProfilePage', () => {
       .filter((el) => el.classList.contains('statValue'));
     expect(statValues).toHaveLength(3);
     expect(screen.getByText('user-abc-123')).toBeInTheDocument();
+
+    const toggle = screen.getByRole('switch', { name: 'Single key shortcuts' });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(localStorage.getItem(SINGLE_KEY_SHORTCUTS_KEY)).toBe('false');
   });
 });

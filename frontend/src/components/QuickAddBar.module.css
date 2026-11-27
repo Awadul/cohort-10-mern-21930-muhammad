@@ -73,6 +73,18 @@
   font-weight: 600;
 }
 
+.savedNotice {
+  align-self: center;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
 .container {
   display: flex;
   align-items: center;
@@ -147,6 +159,15 @@
 
 @media (pointer: coarse), (max-width: 768px) {
   .pillWrapper {
+    bottom: 84px;
+    right: 16px;
+  }
+  .collapsedPill {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 10px 14px;
+  }
+  .pillKbd {
     display: none;
   }
   .wrapper {

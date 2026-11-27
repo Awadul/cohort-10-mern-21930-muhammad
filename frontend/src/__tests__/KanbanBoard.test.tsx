@@ -52,7 +52,7 @@ describe('KanbanBoard', () => {
     expect(container.querySelector('.colorSand')).toBeInTheDocument();
   });
 
-  it('keeps all stage columns rendered with hint when board has no staged notes yet', () => {
+  it('keeps all stage columns rendered with hint and Done copy when board has no staged notes yet', () => {
     render(
       <KanbanBoard
         notes={[sampleNotes[1]]}
@@ -63,6 +63,9 @@ describe('KanbanBoard', () => {
     );
 
     expect(screen.getByText(/Your plan board is clear/i)).toBeInTheDocument();
+    expect(screen.getByText('Nothing in To Do yet.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing in Progress yet.')).toBeInTheDocument();
+    expect(screen.getByText("Drop a note here when it's done.")).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'To Do' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'In Progress' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Done' })).toBeInTheDocument();
@@ -129,6 +132,7 @@ describe('KanbanBoard', () => {
     fireEvent.click(addBtn);
 
     expect(screen.getByRole('dialog', { name: 'Add note to In Progress' })).toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByLabelText('Filter existing notes'));
     expect(screen.getByText('Reference Note')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
