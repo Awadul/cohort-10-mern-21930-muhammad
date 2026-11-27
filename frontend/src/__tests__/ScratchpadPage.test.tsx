@@ -135,7 +135,7 @@ describe('ScratchpadPage', () => {
 
     const addButton = screen.getByRole('button', { name: /add to notes/i });
     expect(addButton).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /move to board/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Choose board stage' })).toBeInTheDocument();
 
     fireEvent.click(addButton);
 
@@ -152,7 +152,8 @@ describe('ScratchpadPage', () => {
     });
   });
 
-  it('moves draft straight to Board To Do stage when Move to Board is clicked', async () => {
+  it('moves draft to chosen Board stage in 2 clicks via split chevron and provides Undo', async () => {
+    const mockDeleteNote = jest.fn().mockResolvedValue(undefined);
     mockedUseAuth.mockReturnValue({
       user: { id: 'u1', name: 'Tester', email: 'tester@example.com' },
       token: 'fake-token',
@@ -163,21 +164,39 @@ describe('ScratchpadPage', () => {
       logout: jest.fn(),
       refreshUser: jest.fn(),
     });
+    mockedUseNotes.mockReturnValue({
+      notes: [],
+      isLoading: false,
+      searchQuery: '',
+      setSearchQuery: jest.fn(),
+      selectedTag: '',
+      setSelectedTag: jest.fn(),
+      errorMessage: '',
+      allTags: [],
+      addCustomFolder: jest.fn(),
+      fetchNotes: jest.fn(),
+      createNote: mockCreateNote,
+      updateNote: jest.fn(),
+      deleteNote: mockDeleteNote,
+      togglePin: jest.fn(),
+      exportNotes: jest.fn(),
+      importNotes: jest.fn(),
+      removeNoteLocally: jest.fn(),
+      restoreNoteLocally: jest.fn(),
+    });
 
-    mockedGuestStorage.getGuestNotes.mockReturnValue([
-      {
-        id: 'guest-3',
-        userId: 'u1',
-        title: 'Plan Release',
-        content: '<p>Ship notes</p>',
-        color: 'teal',
-        isPinned: true,
-        tags: [],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      },
-    ]);
-
+    const draftNote = {
+      id: 'guest-3',
+      userId: 'u1',
+      title: 'Plan Release',
+      content: '<p>Ship notes</p>',
+      color: 'teal' as const,
+      isPinned: true,
+      tags: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    mockedGuestStorage.getGuestNotes.mockReturnValue([draftNote]);
     mockCreateNote.mockResolvedValue({ id: 'cloud-3', title: 'Plan Release' });
 
     render(
@@ -186,7 +205,8 @@ describe('ScratchpadPage', () => {
       </MemoryRouter>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /move to board/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose board stage' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'In Progress' }));
 
     await waitFor(() => {
       expect(mockCreateNote).toHaveBeenCalledWith({
@@ -195,9 +215,16 @@ describe('ScratchpadPage', () => {
         color: 'teal',
         tags: ['scratch'],
         isPinned: true,
-        status: 'todo',
+        status: 'in_progress',
       });
-      expect(screen.getByRole('status')).toHaveTextContent('Added "Plan Release" to Board (To Do)');
+      expect(screen.getByRole('status')).toHaveTextContent('Added "Plan Release" to In Progress');
+    });
+
+    const undoBtn = await screen.findByRole('button', { name: /undo/i });
+    fireEvent.click(undoBtn);
+    await waitFor(() => {
+      expect(mockDeleteNote).toHaveBeenCalledWith('cloud-3');
+      expect(mockedGuestStorage.saveGuestNotesList).toHaveBeenCalled();
     });
   });
 

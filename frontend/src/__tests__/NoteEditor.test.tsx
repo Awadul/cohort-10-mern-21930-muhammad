@@ -204,4 +204,126 @@ describe('NoteEditor', () => {
 
     jest.useRealTimers();
   });
+
+  it('pins, changes stage, and adds folder without opening any Details panel, with keyboard-accessible More menu', async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    mockedUseEditor.mockReturnValue({
+      isDestroyed: false,
+      getHTML: () => '<p>Body</p>',
+      isActive: () => false,
+      commands: { setContent: jest.fn() },
+      chain: () => ({ focus: () => ({ run: jest.fn() }) }),
+    });
+
+    render(
+      <NoteEditor
+        note={null}
+        isOpen={true}
+        availableFolders={['work', 'personal']}
+        onClose={jest.fn()}
+        onSave={onSave}
+      />
+    );
+    await screen.findByTestId('editor-content');
+
+    expect(screen.queryByText('Details & Tags')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Note title...'), { target: { value: 'Board Plan' } });
+    fireEvent.change(screen.getByLabelText('Board stage'), { target: { value: 'in_progress' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Pin note' }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Add folder/i }));
+    const folderInput = screen.getByLabelText('Folder name');
+    expect(document.activeElement).toBe(folderInput);
+    fireEvent.click(screen.getByRole('option', { name: '#work' }));
+    expect(screen.getByText('#work')).toBeInTheDocument();
+
+    const moreBtn = screen.getByRole('button', { name: 'More editor actions' });
+    fireEvent.click(moreBtn);
+    const moreMenu = screen.getByRole('menu', { name: 'More editor actions' });
+    fireEvent.keyDown(moreMenu, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(moreBtn);
+
+    fireEvent.click(moreBtn);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Color Teal' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Note' }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Board Plan',
+          status: 'in_progress',
+          isPinned: true,
+          color: 'teal',
+          tags: ['work'],
+        })
+      );
+    });
+  });
+
+  it('shows visible failed autosave state, keeps user text, retries, and flushes on close', async () => {
+    mockedUseEditor.mockReturnValue({
+      isDestroyed: false,
+      getHTML: () => '<p>Body</p>',
+      isActive: () => false,
+      commands: { setContent: jest.fn() },
+      chain: () => ({ focus: () => ({ run: jest.fn() }) }),
+    });
+
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const onSave = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('Transient failure'))
+      .mockResolvedValue(undefined);
+    const onClose = jest.fn();
+
+    const existingNote = {
+      id: 'n-resilient',
+      userId: 'u1',
+      title: 'Original',
+      content: '<p>Body</p>',
+      color: 'slate' as const,
+      isPinned: false,
+      tags: [],
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    };
+
+    render(<NoteEditor note={existingNote} isOpen={true} onClose={onClose} onSave={onSave} />);
+    await screen.findByTestId('editor-content');
+
+    jest.useFakeTimers();
+    const titleInput = screen.getByPlaceholderText('Note title...') as HTMLInputElement;
+    fireEvent.change(titleInput, { target: { value: 'Unsaved Important Edit' } });
+
+    await act(async () => {
+      jest.advanceTimersByTime(1600);
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('[ SAVE FAILED ]')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Autosave failed. Your text is kept.');
+    expect(titleInput.value).toBe('Unsaved Important Edit');
+
+    await act(async () => {
+      jest.advanceTimersByTime(3100);
+      await Promise.resolve();
+    });
+    expect(onSave).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('[ STAMPED ]')).toBeInTheDocument();
+
+    fireEvent.change(titleInput, { target: { value: 'Final Flush Edit' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Close editor' }));
+      await Promise.resolve();
+    });
+
+    expect(onSave).toHaveBeenCalledTimes(3);
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Final Flush Edit' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    jest.useRealTimers();
+    consoleSpy.mockRestore();
+  });
 });

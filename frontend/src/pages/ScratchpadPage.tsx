@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { Plus, ArrowUpRight, Columns3, Trash2, Download } from 'lucide-react';
+import { Plus, ArrowUpRight, ChevronDown, Trash2, Download } from 'lucide-react';
 import Layout from '../components/Layout';
 import NoteCard from '../components/NoteCard';
 import NoteEditor from '../components/NoteEditor';
@@ -13,6 +13,7 @@ import { usePaletteShortcut } from '../hooks/usePaletteShortcut';
 import { useAuth } from '../context/AuthContext';
 import { useNotes } from '../hooks/useNotes';
 import { downloadExportedNotes } from '../utils/noteExport';
+import { BOARD_STAGES, STAGE_LABELS } from '../utils/stages';
 import {
   beginCaptureFlow,
   cancelCaptureFlow,
@@ -46,15 +47,18 @@ export default function ScratchpadPage() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [filterMode, setFilterMode] = useState<'all' | 'pinned'>('all');
   const [promotingId, setPromotingId] = useState<string | null>(null);
+  const [openStageMenuId, setOpenStageMenuId] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<{ text: string; isError?: boolean } | null>(null);
   const [clearedBackup, setClearedBackup] = useState<Note[] | null>(null);
+  const [promotedUndo, setPromotedUndo] = useState<{ draft: Note; createdId: string } | null>(null);
   const [activeNoteForEdit, setActiveNoteForEdit] = useState<Note | NoteInput | null>(null);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
 
   const { isAuthenticated } = useAuth();
-  const { createNote } = useNotes({ autoSync: false });
+  const { createNote, deleteNote } = useNotes({ autoSync: false });
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stageMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setNotes(getGuestNotes());
@@ -62,6 +66,27 @@ export default function ScratchpadPage() {
       if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!openStageMenuId) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (stageMenuRef.current && !stageMenuRef.current.contains(event.target as Node)) {
+        setOpenStageMenuId(null);
+      }
+    };
+    const handleEsc = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setOpenStageMenuId(null);
+      }
+    };
+    window.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      window.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [openStageMenuId]);
   usePaletteShortcut(() => flushSync(() => setIsPaletteOpen(true)));
 
   const showNotice = (text: string, isError = false) => {
@@ -112,20 +137,38 @@ export default function ScratchpadPage() {
 
   const handlePromoteToNotes = async (draft: Note, status?: NoteStatus) => {
     if (promotingId) return;
+    setOpenStageMenuId(null);
     setPromotingId(draft.id);
     try {
-      await createNote(toPromotedPayload(draft, status));
+      const created = await createNote(toPromotedPayload(draft, status));
       if (status) {
-        completeStageMoveFlow('scratchpad', 1);
+        completeStageMoveFlow('scratchpad', 2);
       }
       handleDelete(draft.id);
-      const destinationLabel = status === 'todo' ? 'Board (To Do)' : 'notes';
+      setPromotedUndo({ draft, createdId: created.id });
+      const destinationLabel = status ? STAGE_LABELS[status] : 'notes';
       showNotice(`Added "${draft.title || 'Untitled'}" to ${destinationLabel}`);
     } catch (err) {
       console.error('Failed to promote scratch note:', err);
       showNotice('Failed to add draft to notes. Please try again.', true);
     } finally {
       setPromotingId(null);
+    }
+  };
+
+  const handleUndoPromote = async () => {
+    if (!promotedUndo) return;
+    const { draft, createdId } = promotedUndo;
+    setPromotedUndo(null);
+    const restoredList = [draft, ...getGuestNotes().filter((n) => n.id !== draft.id)];
+    saveGuestNotesList(restoredList);
+    setNotes(restoredList);
+    try {
+      await deleteNote(createdId);
+      showNotice(`Returned "${draft.title || 'Untitled'}" to Scratchpad`);
+    } catch (err) {
+      console.error('Failed to undo promoted cloud note:', err);
+      showNotice('Returned draft to Scratchpad, but could not remove cloud copy.', true);
     }
   };
 
@@ -247,26 +290,55 @@ export default function ScratchpadPage() {
               <NoteCard note={singleNote} onSelect={handleSelectNote} onTogglePin={handleTogglePin} onDelete={handleDelete} />
               {isAuthenticated && (
                 <div className={styles.promoteActionsRow}>
-                  <button
-                    type="button"
-                    className={styles.tackBtn}
-                    disabled={promotingId === singleNote.id}
-                    onClick={() => handlePromoteToNotes(singleNote)}
-                    title="Promote this draft to your notes"
+                  <div
+                    className={styles.splitPromoteWrap}
+                    ref={openStageMenuId === singleNote.id ? stageMenuRef : undefined}
                   >
-                    <ArrowUpRight size={13} />
-                    <span>{promotingId === singleNote.id ? 'Adding...' : 'Add to notes'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.tackBtn} ${styles.boardPromoteBtn}`}
-                    disabled={promotingId === singleNote.id}
-                    onClick={() => handlePromoteToNotes(singleNote, 'todo')}
-                    title="Move this draft straight to Board (To Do)"
-                  >
-                    <Columns3 size={13} />
-                    <span>Move to Board</span>
-                  </button>
+                    <button
+                      type="button"
+                      className={styles.promoteMainBtn}
+                      disabled={promotingId === singleNote.id}
+                      onClick={() => handlePromoteToNotes(singleNote)}
+                      title="Add draft to notes (no stage)"
+                    >
+                      <ArrowUpRight size={13} />
+                      <span>{promotingId === singleNote.id ? 'Adding...' : 'Add to notes'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.promoteChevronBtn}
+                      disabled={promotingId === singleNote.id}
+                      aria-haspopup="menu"
+                      aria-expanded={openStageMenuId === singleNote.id}
+                      aria-label="Choose board stage"
+                      title="Choose board stage"
+                      onClick={() =>
+                        setOpenStageMenuId((prev) => (prev === singleNote.id ? null : singleNote.id))
+                      }
+                    >
+                      <ChevronDown size={13} />
+                    </button>
+                    {openStageMenuId === singleNote.id && (
+                      <div className={styles.stagePopover} role="menu" aria-label="Add to board stage">
+                        {BOARD_STAGES.map((stage) => (
+                          <button
+                            key={stage.status}
+                            type="button"
+                            role="menuitem"
+                            className={styles.stageMenuItem}
+                            onClick={() => handlePromoteToNotes(singleNote, stage.status)}
+                          >
+                            <span
+                              className={styles.stageDot}
+                              style={{ backgroundColor: stage.dotColor }}
+                              aria-hidden="true"
+                            />
+                            <span>{stage.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -286,6 +358,14 @@ export default function ScratchpadPage() {
           noteTitle={`${clearedBackup.length} draft(s)`}
           onUndo={handleUndoClear}
           onDismiss={() => setClearedBackup(null)}
+        />
+      )}
+      {!clearedBackup && promotedUndo && (
+        <UndoToast
+          verb="Added"
+          noteTitle={promotedUndo.draft.title}
+          onUndo={() => void handleUndoPromote()}
+          onDismiss={() => setPromotedUndo(null)}
         />
       )}
     </div>

@@ -366,6 +366,16 @@ export default function DashboardPage() {
           onToggleSelect={toggleSelectNote}
           onExportNote={handleExportSingleNote}
           onArchive={(n) => void handleToggleArchiveNote(n)}
+          onChangeStatus={async (target, nextStatus) => {
+            if ((target.status ?? null) === nextStatus) return;
+            try {
+              await updateNote(target.id, { status: nextStatus });
+              completeStageMoveFlow('card_menu', 2);
+            } catch (err) {
+              console.error('Update card stage failed:', err);
+              setStatusNotice({ text: 'Could not update note stage. Please try again.', isError: true });
+            }
+          }}
           onSelect={openEditor}
           onTogglePin={togglePin}
           onDelete={() => triggerSoftDelete(singleNote)}
@@ -624,6 +634,7 @@ export default function DashboardPage() {
 
         <NoteEditor
           note={activeNoteForEdit} isOpen={isEditorOpen}
+          availableFolders={safeTags}
           onClose={() => {
             cancelCaptureFlow();
             cancelStageMoveFlow();

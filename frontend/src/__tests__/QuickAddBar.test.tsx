@@ -78,6 +78,14 @@ describe('QuickAddBar Component', () => {
     await waitFor(() => {
       expect(handleCreateMock).toHaveBeenCalledWith('Ship release', '', 'todo');
     });
+
+    fireEvent.change(screen.getByLabelText('Board stage'), { target: { value: 'in_progress' } });
+    fireEvent.change(input, { target: { value: 'Active work' } });
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
+
+    await waitFor(() => {
+      expect(handleCreateMock).toHaveBeenCalledWith('Active work', '', 'in_progress');
+    });
   });
 
   it('preserves input and shows alert when quick create fails', async () => {

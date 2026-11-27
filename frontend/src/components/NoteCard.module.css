@@ -183,6 +183,27 @@
   margin: 3px 0;
 }
 
+.cardMenuHeader {
+  padding: 4px 8px 2px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-subtle);
+}
+
+.menuStageDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.menuCheck {
+  margin-left: auto;
+  color: var(--text-main);
+}
+
 .cardMenuItemDanger {
   color: var(--danger-text);
 }

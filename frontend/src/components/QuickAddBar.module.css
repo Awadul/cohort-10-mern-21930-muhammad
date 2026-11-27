@@ -118,6 +118,16 @@
   color: var(--accent-blue-text);
 }
 
+.stageSelect {
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--accent-blue-border);
+  background-color: var(--accent-blue-surface);
+  color: var(--accent-blue-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .container:focus-within {
   border-color: var(--border-dark);
   box-shadow: 0 12px 24px -4px rgba(24, 24, 27, 0.14);

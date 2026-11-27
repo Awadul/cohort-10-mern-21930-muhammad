@@ -108,4 +108,25 @@ describe('NoteCard Component', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /Archive note/i }));
     expect(onArchive).toHaveBeenCalledWith(sampleNote);
   });
+
+  it('keeps stage chip non-interactive and moves stage in one action from card menu', () => {
+    const onChangeStatus = jest.fn();
+    render(
+      <NoteCard
+        note={{ ...sampleNote, status: 'todo' }}
+        onSelect={jest.fn()}
+        onTogglePin={jest.fn()}
+        onDelete={jest.fn()}
+        onChangeStatus={onChangeStatus}
+      />
+    );
+
+    const stageChip = screen.getByText('To Do');
+    expect(stageChip.tagName).toBe('SPAN');
+    expect(stageChip.closest('button')).toBeNull();
+
+    fireEvent.click(screen.getByLabelText('More actions'));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'In Progress' }));
+    expect(onChangeStatus).toHaveBeenCalledWith({ ...sampleNote, status: 'todo' }, 'in_progress');
+  });
 });

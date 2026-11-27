@@ -291,36 +291,86 @@
   margin-top: 8px;
 }
 
-.tackBtn {
-  display: flex;
+.splitPromoteWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  border: 1.5px solid var(--border-dark);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-control-hard);
+  background-color: var(--bg-surface);
+}
+
+.promoteMainBtn,
+.promoteChevronBtn {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 36px;
   padding: 6px 12px;
-  background-color: var(--bg-surface);
+  background-color: transparent;
   color: var(--text-main);
-  border: 1.5px solid var(--border-dark);
-  box-shadow: var(--shadow-control-hard);
-  border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 140ms var(--ease-tactile), background-color 140ms ease;
-  width: fit-content;
 }
 
-.boardPromoteBtn {
-  background-color: var(--accent-blue-surface);
-  border-color: var(--accent-blue-border);
-  color: var(--accent-blue-text);
-  box-shadow: none;
+.promoteChevronBtn {
+  padding: 6px 8px;
+  border-left: 1px solid var(--border-subtle);
 }
 
-.tackBtn:hover:not(:disabled) {
-  transform: translateY(-1px);
+.promoteMainBtn:hover:not(:disabled),
+.promoteChevronBtn:hover:not(:disabled) {
+  background-color: var(--bg-subtle);
 }
 
-.tackBtn:active:not(:disabled) {
-  transform: translateY(0) scale(0.98);
+.stagePopover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 148px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  padding: 4px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stageMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.stageMenuItem:hover,
+.stageMenuItem:focus-visible {
+  background-color: var(--bg-subtle);
+}
+
+.stageDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .promoteMainBtn,
+  .promoteChevronBtn {
+    min-height: 44px;
+  }
 }
 
 .scratchpadItem {

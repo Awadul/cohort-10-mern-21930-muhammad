@@ -19,6 +19,7 @@ import {
   areSingleKeyShortcutsEnabled,
   shouldIgnoreSingleKeyShortcut,
 } from '../utils/shortcutPreferences';
+import { BOARD_STAGES } from '../utils/stages';
 import type { NoteStatus } from '../types';
 import styles from './QuickAddBar.module.css';
 
@@ -40,6 +41,7 @@ const QuickAddBar = forwardRef<QuickAddBarHandle, QuickAddBarProps>(function Qui
   const [isExpanded, setIsExpanded] = useState(false);
   const [content, setContent] = useState('');
   const [addToBoard, setAddToBoard] = useState(false);
+  const [boardStage, setBoardStage] = useState<NoteStatus>('todo');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorText, setErrorText] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
@@ -99,8 +101,8 @@ const QuickAddBar = forwardRef<QuickAddBarHandle, QuickAddBarProps>(function Qui
       setSavedNotice('');
       try {
         if (addToBoard) {
-          await onQuickCreate(textToSave, activeTag, 'todo');
-          setSavedNotice('Added to To Do');
+          await onQuickCreate(textToSave, activeTag, boardStage);
+          setSavedNotice(`Added to ${BOARD_STAGES.find((s) => s.status === boardStage)?.label || 'Board'}`);
         } else {
           await onQuickCreate(textToSave, activeTag);
           setSavedNotice('Saved to Notes');
@@ -175,14 +177,31 @@ const QuickAddBar = forwardRef<QuickAddBarHandle, QuickAddBarProps>(function Qui
           className={`${styles.stageChipBtn} ${addToBoard ? styles.stageChipActive : ''}`}
           onClick={() => {
             recordCaptureStep('quick_add', 'toggle_board');
-            setAddToBoard((prev) => !prev);
+            setAddToBoard((prev) => {
+              if (!prev) setBoardStage('todo');
+              return !prev;
+            });
           }}
           aria-pressed={addToBoard}
           title="Add straight to Board (To Do)"
         >
           <Columns3 size={12} />
-          <span>{addToBoard ? 'Board: To Do' : 'Add to board'}</span>
+          <span>{addToBoard ? 'Board:' : 'Add to board'}</span>
         </button>
+        {addToBoard && (
+          <select
+            className={styles.stageSelect}
+            aria-label="Board stage"
+            value={boardStage}
+            onChange={(e) => setBoardStage(e.target.value as NoteStatus)}
+          >
+            {BOARD_STAGES.map((stage) => (
+              <option key={stage.status} value={stage.status}>
+                {stage.label}
+              </option>
+            ))}
+          </select>
+        )}
         <kbd className={styles.hintKey}>{isSubmitting ? 'SAVING' : 'ENTER'}</kbd>
         <button
           type="button"

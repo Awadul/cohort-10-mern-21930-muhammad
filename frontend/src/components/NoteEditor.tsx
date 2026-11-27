@@ -1,9 +1,7 @@
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronRight } from 'lucide-react';
 import NoteEditorHeader from './NoteEditorHeader';
-import NoteMetaRow from './NoteMetaRow';
-import NoteTagList from './NoteTagList';
+import FolderComboboxRow from './FolderComboboxRow';
 import { useDebouncedAutosave } from '../hooks/useDebouncedAutosave';
 import { downloadExportedNotes } from '../utils/noteExport';
 import type { Note, NoteInput, NoteColor, NoteStatus } from '../types';
@@ -14,6 +12,7 @@ const TipTapSurface = lazy(() => import('./TipTapSurface'));
 export interface NoteEditorProps {
   note: Note | NoteInput | null;
   isOpen: boolean;
+  availableFolders?: string[];
   onClose: () => void;
   onSave: (notePayload: NoteInput) => Promise<void>;
 }
@@ -23,7 +22,13 @@ export default function NoteEditor(props: NoteEditorProps) {
   return <NoteEditorDrawer {...props} />;
 }
 
-function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
+function NoteEditorDrawer({
+  note,
+  isOpen,
+  availableFolders = [],
+  onClose,
+  onSave,
+}: NoteEditorProps) {
   const [title, setTitle] = useState<string>(() => note?.title || '');
   const [color, setColor] = useState<NoteColor>(() => note?.color || 'slate');
   const [status, setStatus] = useState<NoteStatus | null>(() => note?.status ?? null);
@@ -31,7 +36,6 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
   const [tags, setTags] = useState<string[]>(() => (Array.isArray(note?.tags) ? note.tags : []));
   const [contentVersion, setContentVersion] = useState<number>(0);
   const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
-  const [showMetadata, setShowMetadata] = useState<boolean>(() => Boolean(note?.status && !note?.id));
   const [saveError, setSaveError] = useState<string>('');
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState<boolean>(false);
   const [isBodyMountReady, setIsBodyMountReady] = useState<boolean>(false);
@@ -64,7 +68,7 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
     [note?.content]
   );
 
-  const { saveStatus, setSaveStatus, clearTimer } = useDebouncedAutosave({
+  const { saveStatus, setSaveStatus, clearTimer, flushSave, retrySave } = useDebouncedAutosave({
     noteId: note?.id,
     isOpen,
     title,
@@ -87,37 +91,46 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
       setStatus(note?.status ?? null);
       setIsPinned(Boolean(note?.isPinned));
       setTags(Array.isArray(note?.tags) ? note.tags : []);
-      setShowMetadata(Boolean(note?.status && !note?.id));
       setContentVersion(0);
       setSaveError('');
       setIsConfirmingDiscard(false);
     }
   }, [note]);
 
-  const requestClose = useCallback(() => {
+  const requestClose = useCallback(async () => {
     if (saveStatus === 'saving') return;
+    if (note?.id && (saveStatus === 'draft' || saveStatus === 'error')) {
+      const ok = await flushSave();
+      if (!ok && !isConfirmingDiscard) {
+        setIsConfirmingDiscard(true);
+        return;
+      }
+      onClose();
+      return;
+    }
     const strippedBody = getEditorContent().replace(/<[^>]+>/g, '').trim();
     const isUnsavedNewDraft = !note?.id && (title.trim().length > 0 || strippedBody.length > 0);
-    const hasPendingExistingChanges = Boolean(note?.id) && (saveStatus === 'draft' || Boolean(saveError));
-    if ((isUnsavedNewDraft || hasPendingExistingChanges) && !isConfirmingDiscard) {
+    if (isUnsavedNewDraft && !isConfirmingDiscard) {
       setIsConfirmingDiscard(true);
       return;
     }
     onClose();
-  }, [saveStatus, saveError, getEditorContent, note?.id, title, isConfirmingDiscard, onClose]);
+  }, [saveStatus, flushSave, getEditorContent, note?.id, title, isConfirmingDiscard, onClose]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && saveStatus !== 'saving') {
         event.preventDefault();
-        requestClose();
+        void requestClose();
+      } else if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        setIsFocusMode((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [requestClose, saveStatus]);
 
-  const hasCustomMetadata = tags.length > 0 || color !== 'slate' || isPinned || Boolean(status);
   const isArchived = tags.includes('archive');
   const canToggleArchive = Boolean(note?.id && !note.id.startsWith('guest-'));
 
@@ -139,7 +152,7 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
       onClose();
     } catch (err) {
       console.error('Failed to save note:', err);
-      setSaveStatus('idle');
+      setSaveStatus('error');
       setSaveError('Failed to save note. Check your connection and try again.');
     }
   };
@@ -167,7 +180,7 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
       onClose();
     } catch (err) {
       console.error('Failed to update archive status:', err);
-      setSaveStatus('idle');
+      setSaveStatus('error');
       setSaveError('Could not update archive status. Please try again.');
     }
   };
@@ -175,7 +188,7 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
   const drawerMarkup = (
     <div
       className={styles.overlay}
-      onClick={requestClose}
+      onClick={() => void requestClose()}
     >
       <div
         className={`${styles.drawer} ${isFocusMode ? styles.drawerFocus : ''}`}
@@ -188,8 +201,14 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
           isEditing={Boolean(note?.id)}
           isFocusMode={isFocusMode}
           saveStatus={saveStatus}
+          status={status}
+          isPinned={isPinned}
+          color={color}
           isArchived={isArchived}
-          onToggleFocusMode={() => setIsFocusMode(!isFocusMode)}
+          onStatusChange={setStatus}
+          onTogglePin={() => setIsPinned((prev) => !prev)}
+          onColorChange={setColor}
+          onToggleFocusMode={() => setIsFocusMode((prev) => !prev)}
           onToggleArchive={canToggleArchive ? () => void handleToggleArchive() : undefined}
           onExportCurrentNote={
             note?.id
@@ -213,13 +232,22 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
                 }
               : undefined
           }
-          onClose={requestClose}
+          onClose={() => void requestClose()}
         />
 
         <div className={styles.drawerBody}>
           {saveError && (
             <div className={styles.saveErrorBanner} role="alert">
               <span>{saveError}</span>
+              {note?.id && (
+                <button
+                  type="button"
+                  className={styles.confirmCancelBtn}
+                  onClick={() => void retrySave()}
+                >
+                  Retry
+                </button>
+              )}
             </div>
           )}
           {isConfirmingDiscard && (
@@ -253,38 +281,12 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
             aria-label="Note title"
           />
 
-          <div>
-            <button
-              type="button"
-              className={styles.collapsibleToggle}
-              onClick={() => setShowMetadata(!showMetadata)}
-              aria-expanded={showMetadata}
-            >
-              {showMetadata ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-              <span>{showMetadata ? 'Hide Details' : 'Details & Tags'}</span>
-              {!showMetadata && hasCustomMetadata && (
-                <span aria-label="Has tags or color">· {tags.length || '•'}</span>
-              )}
-            </button>
-          </div>
-
-          {showMetadata && (
-            <>
-              <NoteMetaRow
-                color={color}
-                isPinned={isPinned}
-                status={status}
-                onColorChange={setColor}
-                onTogglePin={() => setIsPinned(!isPinned)}
-                onStatusChange={setStatus}
-              />
-              <NoteTagList
-                tags={tags}
-                onAddTag={(tag) => !tags.includes(tag) && setTags([...tags, tag])}
-                onRemoveTag={(tag) => setTags(tags.filter((t) => t !== tag))}
-              />
-            </>
-          )}
+          <FolderComboboxRow
+            tags={tags}
+            availableFolders={availableFolders}
+            onAddFolder={(folder) => !tags.includes(folder) && setTags([...tags, folder])}
+            onRemoveFolder={(folder) => setTags(tags.filter((t) => t !== folder))}
+          />
 
           {isBodyMountReady ? (
             <Suspense fallback={<div className={styles.editorLoading}>Loading editor...</div>}>
@@ -302,10 +304,20 @@ function NoteEditorDrawer({ note, isOpen, onClose, onSave }: NoteEditorProps) {
         </div>
 
         <div className={styles.drawerFooter}>
-          <button type="button" className={styles.cancelBtn} onClick={requestClose} disabled={saveStatus === 'saving'}>
+          <button
+            type="button"
+            className={styles.cancelBtn}
+            onClick={() => void requestClose()}
+            disabled={saveStatus === 'saving'}
+          >
             {note?.id && saveStatus === 'saved' ? 'Close' : 'Cancel'}
           </button>
-          <button type="button" className={styles.saveBtn} onClick={handleManualSave} disabled={saveStatus === 'saving'}>
+          <button
+            type="button"
+            className={styles.saveBtn}
+            onClick={() => void handleManualSave()}
+            disabled={saveStatus === 'saving'}
+          >
             {saveStatus === 'saving' ? 'Saving...' : 'Save Note'}
           </button>
         </div>

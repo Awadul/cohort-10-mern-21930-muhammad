@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, type KeyboardEvent, type MouseEvent } from 'react';
 import { Pin, Trash2, MoreHorizontal, Check, FileJson, FileText, Archive, ArchiveRestore } from 'lucide-react';
 import NoteCardDeleteConfirm from './NoteCardDeleteConfirm';
-import type { Note } from '../types';
+import { BOARD_STAGES, STAGE_LABELS } from '../utils/stages';
+import type { Note, NoteStatus } from '../types';
 import type { ExportFormat } from '../utils/noteExport';
 import { extractPlainText, formatRelativeTime } from '../utils/formatters';
 import styles from './NoteCard.module.css';
@@ -23,6 +24,7 @@ export interface NoteCardProps {
   onToggleSelect?: (id: string) => void;
   onExportNote?: (note: Note, format: ExportFormat) => void;
   onArchive?: (note: Note) => void;
+  onChangeStatus?: (note: Note, nextStatus: NoteStatus | null) => void;
   onSelect: (note: Note) => void;
   onTogglePin: (id: string, isPinned: boolean) => void;
   onDelete: (id: string) => void;
@@ -36,6 +38,7 @@ export default function NoteCard({
   onToggleSelect,
   onExportNote,
   onArchive,
+  onChangeStatus,
   onSelect,
   onTogglePin,
   onDelete,
@@ -139,7 +142,7 @@ export default function NoteCard({
                     : styles.stageTodo
               }`}
             >
-              {note.status === 'done' ? 'Done' : note.status === 'in_progress' ? 'In Progress' : 'To Do'}
+              {STAGE_LABELS[note.status]}
             </span>
           )}
           <button
@@ -179,6 +182,46 @@ export default function NoteCard({
                 }
               }}
             >
+              {onChangeStatus && (
+                <>
+                  <div className={styles.cardMenuHeader}>Stage</div>
+                  {BOARD_STAGES.map((stage) => (
+                    <button
+                      key={stage.status}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={note.status === stage.status}
+                      className={styles.cardMenuItem}
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        onChangeStatus(note, stage.status);
+                      }}
+                    >
+                      <span
+                        className={styles.menuStageDot}
+                        style={{ backgroundColor: stage.dotColor }}
+                        aria-hidden="true"
+                      />
+                      <span>{stage.label}</span>
+                      {note.status === stage.status && <Check size={12} className={styles.menuCheck} />}
+                    </button>
+                  ))}
+                  {note.status && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={styles.cardMenuItem}
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        onChangeStatus(note, null);
+                      }}
+                    >
+                      <span>Remove from board</span>
+                    </button>
+                  )}
+                  <div className={styles.cardMenuDivider} />
+                </>
+              )}
               {onExportNote && (
                 <>
                   <button
