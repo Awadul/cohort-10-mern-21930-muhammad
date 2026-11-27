@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, type DragEvent } from 'react';
 import { Plus } from 'lucide-react';
 import KanbanCard from './KanbanCard';
 import KanbanColumnAddMenu from './KanbanColumnAddMenu';
+import { completeStageMoveFlow } from '../utils/localMetrics';
 import type { Note, NoteStatus } from '../types';
 import styles from './KanbanBoard.module.css';
 
@@ -72,7 +73,10 @@ export default function KanbanBoard({
     setDraggedId(null);
     setDropTarget(null);
     if (!noteId) return;
+    const targetNote = notes.find((n) => n.id === noteId);
+    if (!targetNote || targetNote.status === status) return;
     await triggerColumnMove(noteId, status);
+    completeStageMoveFlow('board_drag', 1);
   };
 
   const hasSearch = searchQuery.trim().length > 0;

@@ -1,5 +1,11 @@
 import { useState, useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { Plus, X, Columns3 } from 'lucide-react';
+import {
+  beginCaptureFlow,
+  recordCaptureStep,
+  cancelCaptureFlow,
+  completeCaptureFlow,
+} from '../utils/localMetrics';
 import type { NoteStatus } from '../types';
 import styles from './QuickAddBar.module.css';
 
@@ -39,6 +45,7 @@ export default function QuickAddBar({
       if (isEditingText) return;
 
       event.preventDefault();
+      beginCaptureFlow('quick_add');
       setIsExpanded(true);
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
@@ -47,6 +54,7 @@ export default function QuickAddBar({
 
   useEffect(() => {
     if (expandSignal > 0) {
+      beginCaptureFlow('quick_add');
       setIsExpanded(true);
     }
   }, [expandSignal]);
@@ -60,6 +68,7 @@ export default function QuickAddBar({
   const handleKeyDown = async (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
       event.stopPropagation();
+      cancelCaptureFlow();
       setIsExpanded(false);
       return;
     }
@@ -75,6 +84,7 @@ export default function QuickAddBar({
         } else {
           await onQuickCreate(textToSave, activeTag);
         }
+        completeCaptureFlow('quick_add', 1);
         setContent('');
       } catch (err) {
         console.error('Quick add failed:', err);
@@ -95,7 +105,10 @@ export default function QuickAddBar({
         <button
           type="button"
           className={styles.collapsedPill}
-          onClick={() => setIsExpanded(true)}
+          onClick={() => {
+            beginCaptureFlow('quick_add');
+            setIsExpanded(true);
+          }}
           aria-label="Quick add a note"
           title="Quick add a note (Q)"
         >
@@ -135,7 +148,10 @@ export default function QuickAddBar({
         <button
           type="button"
           className={`${styles.stageChipBtn} ${addToBoard ? styles.stageChipActive : ''}`}
-          onClick={() => setAddToBoard((prev) => !prev)}
+          onClick={() => {
+            recordCaptureStep('quick_add', 'toggle_board');
+            setAddToBoard((prev) => !prev);
+          }}
           aria-pressed={addToBoard}
           title="Add straight to Board (To Do)"
         >
@@ -146,7 +162,10 @@ export default function QuickAddBar({
         <button
           type="button"
           className={styles.closeBtn}
-          onClick={() => setIsExpanded(false)}
+          onClick={() => {
+            cancelCaptureFlow();
+            setIsExpanded(false);
+          }}
           aria-label="Collapse quick add"
           title="Collapse (Esc)"
         >

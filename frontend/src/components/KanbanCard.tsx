@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { formatRelativeTime, extractPlainText } from '../utils/formatters';
 import { getNoteTilt } from '../utils/noteTilt';
+import { beginStageMoveFlow, cancelStageMoveFlow, completeStageMoveFlow } from '../utils/localMetrics';
 import type { Note, NoteStatus } from '../types';
 import styles from './KanbanBoard.module.css';
 
@@ -58,6 +59,7 @@ export default function KanbanCard({
     if (!isMoveMenuOpen) return;
     const handleOutside = (event: MouseEvent) => {
       if (moveMenuRef.current && !moveMenuRef.current.contains(event.target as Node)) {
+        cancelStageMoveFlow();
         setIsMoveMenuOpen(false);
       }
     };
@@ -106,7 +108,14 @@ export default function KanbanCard({
                   ref={moveTriggerRef}
                   type="button"
                   className={styles.moveToTrigger}
-                  onClick={() => setIsMoveMenuOpen((prev) => !prev)}
+                  onClick={() =>
+                    setIsMoveMenuOpen((prev) => {
+                      const next = !prev;
+                      if (next) beginStageMoveFlow('board_menu');
+                      else cancelStageMoveFlow();
+                      return next;
+                    })
+                  }
                   aria-haspopup="menu"
                   aria-expanded={isMoveMenuOpen}
                   aria-label="Move to column"
@@ -122,6 +131,7 @@ export default function KanbanCard({
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') {
                         e.stopPropagation();
+                        cancelStageMoveFlow();
                         setIsMoveMenuOpen(false);
                         moveTriggerRef.current?.focus();
                       }
@@ -133,9 +143,10 @@ export default function KanbanCard({
                         type="button"
                         role="menuitem"
                         className={styles.moveDropdownItem}
-                        onClick={() => {
+                        onClick={async () => {
                           setIsMoveMenuOpen(false);
-                          onMoveStatus(note.id, target.status);
+                          await onMoveStatus(note.id, target.status);
+                          completeStageMoveFlow('board_menu', 2);
                         }}
                       >
                         <ArrowRight size={11} />

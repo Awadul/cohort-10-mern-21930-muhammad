@@ -21,6 +21,15 @@ import { useWorkspaceKeyboardNav } from '../hooks/useWorkspaceKeyboardNav';
 import { useSoftDelete } from '../hooks/useSoftDelete';
 import { useAuth, GUEST_SYNC_COUNT_KEY, GUEST_SYNC_ERROR_KEY } from '../context/AuthContext';
 import { downloadExportedNotes, type ExportFormat, type ExportScope } from '../utils/noteExport';
+import {
+  markDashboardMount,
+  beginCaptureFlow,
+  cancelCaptureFlow,
+  completeCaptureFlow,
+  beginStageMoveFlow,
+  cancelStageMoveFlow,
+  completeStageMoveFlow,
+} from '../utils/localMetrics';
 import type { Note, NoteInput, NoteStatus } from '../types';
 import styles from './DashboardPage.module.css';
 
@@ -103,6 +112,15 @@ export default function DashboardPage() {
     ? notes.filter((n): n is Note => Boolean(n && typeof n === 'object' && n.id))
     : [];
   const activeNotes = safeNotes.filter((n) => !(Array.isArray(n.tags) && n.tags.includes('archive')));
+
+  const hasMarkedMountRef = useRef(false);
+  const activeNotesCount = activeNotes.length;
+  useEffect(() => {
+    if (!isLoading && !hasMarkedMountRef.current) {
+      hasMarkedMountRef.current = true;
+      markDashboardMount(activeNotesCount);
+    }
+  }, [isLoading, activeNotesCount]);
   const safeTags = (Array.isArray(allTags) ? allTags : []).filter((tag) => tag !== 'archive');
   const displayedNotes = safeNotes.filter((n: Note) =>
     !selectedTag && Array.isArray(n.tags) && n.tags.includes('archive')
@@ -133,11 +151,17 @@ export default function DashboardPage() {
   };
 
   const openEditor = (targetNote: Note | NoteInput | null = null) => {
-    if (targetNote) {
+    if (targetNote && 'id' in targetNote && targetNote.id) {
+      beginStageMoveFlow('editor');
+      setActiveNoteForEdit(targetNote);
+    } else if (targetNote) {
+      beginCaptureFlow('editor');
       setActiveNoteForEdit(targetNote);
     } else if (selectedTag) {
+      beginCaptureFlow('editor');
       setActiveNoteForEdit({ tags: [selectedTag] });
     } else {
+      beginCaptureFlow('editor');
       setActiveNoteForEdit(null);
     }
     setIsEditorOpen(true);
@@ -584,8 +608,28 @@ export default function DashboardPage() {
 
         <NoteEditor
           note={activeNoteForEdit} isOpen={isEditorOpen}
-          onClose={() => { setIsEditorOpen(false); setActiveNoteForEdit(null); }}
-          onSave={async (payload) => { if (payload.id) await updateNote(payload.id, payload); else await createNote(payload); }}
+          onClose={() => {
+            cancelCaptureFlow();
+            cancelStageMoveFlow();
+            setIsEditorOpen(false);
+            setActiveNoteForEdit(null);
+          }}
+          onSave={async (payload) => {
+            if (payload.id) {
+              const previousStatus =
+                activeNoteForEdit && 'status' in activeNoteForEdit ? (activeNoteForEdit.status ?? null) : null;
+              const nextStatus = payload.status ?? null;
+              await updateNote(payload.id, payload);
+              if (previousStatus !== nextStatus) {
+                completeStageMoveFlow('editor', 2);
+              } else {
+                cancelStageMoveFlow();
+              }
+            } else {
+              await createNote(payload);
+              completeCaptureFlow('editor', 2);
+            }
+          }}
         />
 
         <CommandPalette

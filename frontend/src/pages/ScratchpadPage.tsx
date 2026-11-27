@@ -13,6 +13,12 @@ import { useAuth } from '../context/AuthContext';
 import { useNotes } from '../hooks/useNotes';
 import { downloadExportedNotes } from '../utils/noteExport';
 import {
+  beginCaptureFlow,
+  cancelCaptureFlow,
+  completeCaptureFlow,
+  completeStageMoveFlow,
+} from '../utils/localMetrics';
+import {
   getGuestNotes,
   createGuestNote,
   updateGuestNote,
@@ -63,9 +69,17 @@ export default function ScratchpadPage() {
     noticeTimerRef.current = setTimeout(() => setStatusNotice(null), 3000);
   };
 
-  const handleOpenNewNote = () => { setActiveNoteForEdit(null); setIsEditorOpen(true); };
+  const handleOpenNewNote = () => {
+    beginCaptureFlow('editor');
+    setActiveNoteForEdit(null);
+    setIsEditorOpen(true);
+  };
   const handleSelectNote = (n: Note) => { setActiveNoteForEdit(n); setIsEditorOpen(true); };
-  const handleCloseEditor = () => { setIsEditorOpen(false); setActiveNoteForEdit(null); };
+  const handleCloseEditor = () => {
+    cancelCaptureFlow();
+    setIsEditorOpen(false);
+    setActiveNoteForEdit(null);
+  };
 
   const handleSaveNote = async (payload: NoteInput) => {
     if (payload.id) {
@@ -74,6 +88,7 @@ export default function ScratchpadPage() {
     } else {
       const created = createGuestNote(payload);
       setNotes((prev) => [created, ...prev]);
+      completeCaptureFlow('editor', 2);
     }
   };
 
@@ -92,6 +107,9 @@ export default function ScratchpadPage() {
     setPromotingId(draft.id);
     try {
       await createNote(toPromotedPayload(draft, status));
+      if (status) {
+        completeStageMoveFlow('scratchpad', 1);
+      }
       handleDelete(draft.id);
       const destinationLabel = status === 'todo' ? 'Board (To Do)' : 'notes';
       showNotice(`Added "${draft.title || 'Untitled'}" to ${destinationLabel}`);
@@ -194,6 +212,7 @@ export default function ScratchpadPage() {
       <ScratchpadQuickJot
         onQuickSave={async (title) => {
           await handleSaveNote({ title, content: '', color: 'slate', tags: [], isPinned: false });
+          completeCaptureFlow('scratchpad', 2);
           showNotice('Saved on this device only');
         }}
         onSelectTemplate={(tpl) => {
