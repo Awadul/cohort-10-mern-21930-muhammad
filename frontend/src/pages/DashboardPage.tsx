@@ -9,7 +9,7 @@ import ExportImportActions from '../components/ExportImportActions';
 import NotesEmptyState from '../components/NotesEmptyState';
 import BentoStatsBar from '../components/BentoStatsBar';
 import CommandPalette from '../components/CommandPalette';
-import QuickTackBar from '../components/QuickTackBar';
+import QuickAddBar from '../components/QuickAddBar';
 import UndoToast from '../components/UndoToast';
 import ViewModeToggle, { type ViewMode } from '../components/ViewModeToggle';
 import KanbanBoard from '../components/KanbanBoard';
@@ -17,7 +17,7 @@ import KeyboardHelpModal from '../components/KeyboardHelpModal';
 import AddFolderModal from '../components/AddFolderModal';
 import { useNotes } from '../hooks/useNotes';
 import { usePaletteShortcut } from '../hooks/usePaletteShortcut';
-import { useDeskKeyboardNav } from '../hooks/useDeskKeyboardNav';
+import { useWorkspaceKeyboardNav } from '../hooks/useWorkspaceKeyboardNav';
 import { useSoftDelete } from '../hooks/useSoftDelete';
 import { useAuth, GUEST_SYNC_COUNT_KEY, GUEST_SYNC_ERROR_KEY } from '../context/AuthContext';
 import { downloadExportedNotes, type ExportFormat, type ExportScope } from '../utils/noteExport';
@@ -65,7 +65,7 @@ export default function DashboardPage() {
     }
   });
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const quickTackInputRef = useRef<HTMLInputElement>(null);
+  const quickAddInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     try {
@@ -143,7 +143,7 @@ export default function DashboardPage() {
     setIsEditorOpen(true);
   };
 
-  const { focusedIndex } = useDeskKeyboardNav({
+  const { focusedIndex } = useWorkspaceKeyboardNav({
     notes: orderedNotes,
     isModalOpen: isEditorOpen || isPaletteOpen || isHelpOpen || isMobileFolderModalOpen,
     isDisabled: viewMode === 'board',
@@ -154,9 +154,9 @@ export default function DashboardPage() {
     onOpenNewNote: () => openEditor(null),
     onToggleHelp: () => setIsHelpOpen((prev) => !prev),
     onFocusSearch: () => searchInputRef.current?.focus(),
-    onFocusQuickTack: () => {
+    onFocusQuickAdd: () => {
       setQuickAddExpandCount((prev) => prev + 1);
-      setTimeout(() => quickTackInputRef.current?.focus(), 0);
+      setTimeout(() => quickAddInputRef.current?.focus(), 0);
     },
   });
 
@@ -559,9 +559,9 @@ export default function DashboardPage() {
           </>
         )}
 
-        <QuickTackBar
+        <QuickAddBar
           activeTag={selectedTag}
-          inputRef={quickTackInputRef}
+          inputRef={quickAddInputRef}
           expandSignal={quickAddExpandCount}
           onQuickCreate={async (title, tag, status) => {
             await createNote({

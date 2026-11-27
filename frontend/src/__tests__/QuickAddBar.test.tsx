@@ -1,9 +1,9 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import QuickTackBar from '../components/QuickTackBar';
+import QuickAddBar from '../components/QuickAddBar';
 
-describe('QuickTackBar Component', () => {
+describe('QuickAddBar Component', () => {
   it('starts collapsed as a pill and expands on click', () => {
-    render(<QuickTackBar activeTag="" onQuickCreate={jest.fn()} />);
+    render(<QuickAddBar activeTag="" onQuickCreate={jest.fn()} />);
     const pill = screen.getByRole('button', { name: /Quick add a note/i });
     expect(pill).toBeInTheDocument();
 
@@ -15,7 +15,7 @@ describe('QuickTackBar Component', () => {
     render(
       <div>
         <input aria-label="Other input" />
-        <QuickTackBar activeTag="" onQuickCreate={jest.fn()} />
+        <QuickAddBar activeTag="" onQuickCreate={jest.fn()} />
       </div>
     );
 
@@ -28,7 +28,7 @@ describe('QuickTackBar Component', () => {
 
   it('submits on Enter key and clears input field', async () => {
     const handleCreateMock = jest.fn().mockResolvedValue(undefined);
-    render(<QuickTackBar activeTag="work" onQuickCreate={handleCreateMock} />);
+    render(<QuickAddBar activeTag="work" onQuickCreate={handleCreateMock} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Quick add a note/i }));
     const input = screen.getByLabelText('Quick note input') as HTMLInputElement;
@@ -43,7 +43,7 @@ describe('QuickTackBar Component', () => {
 
   it('allows adding quick note directly to the Board To Do stage', async () => {
     const handleCreateMock = jest.fn().mockResolvedValue(undefined);
-    render(<QuickTackBar activeTag="" onQuickCreate={handleCreateMock} />);
+    render(<QuickAddBar activeTag="" onQuickCreate={handleCreateMock} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Quick add a note/i }));
     fireEvent.click(screen.getByRole('button', { name: /Add to Board/i }));
@@ -60,7 +60,7 @@ describe('QuickTackBar Component', () => {
   it('preserves input and shows alert when quick create fails', async () => {
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     const handleCreateMock = jest.fn().mockRejectedValue(new Error('Network error'));
-    render(<QuickTackBar activeTag="" onQuickCreate={handleCreateMock} />);
+    render(<QuickAddBar activeTag="" onQuickCreate={handleCreateMock} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Quick add a note/i }));
     const input = screen.getByLabelText('Quick note input') as HTMLInputElement;

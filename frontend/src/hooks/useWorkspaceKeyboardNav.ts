@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Note } from '../types';
 
-export interface UseDeskKeyboardNavOptions {
+export interface UseWorkspaceKeyboardNavOptions {
   notes: Note[];
   isModalOpen: boolean;
   isDisabled?: boolean;
@@ -12,10 +12,10 @@ export interface UseDeskKeyboardNavOptions {
   onOpenNewNote: () => void;
   onToggleHelp: () => void;
   onFocusSearch: () => void;
-  onFocusQuickTack: () => void;
+  onFocusQuickAdd: () => void;
 }
 
-export function useDeskKeyboardNav({
+export function useWorkspaceKeyboardNav({
   notes,
   isModalOpen,
   isDisabled = false,
@@ -26,8 +26,8 @@ export function useDeskKeyboardNav({
   onOpenNewNote,
   onToggleHelp,
   onFocusSearch,
-  onFocusQuickTack,
-}: UseDeskKeyboardNavOptions) {
+  onFocusQuickAdd,
+}: UseWorkspaceKeyboardNavOptions) {
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
 
   // Reset focus when notes change or get empty
@@ -81,7 +81,7 @@ export function useDeskKeyboardNav({
         onUndoDelete();
       } else if (keyLower === 't') {
         event.preventDefault();
-        onFocusQuickTack();
+        onFocusQuickAdd();
       } else if (keyLower === 'n') {
         event.preventDefault();
         onOpenNewNote();
@@ -107,7 +107,7 @@ export function useDeskKeyboardNav({
     onOpenNewNote,
     onToggleHelp,
     onFocusSearch,
-    onFocusQuickTack,
+    onFocusQuickAdd,
   ]);
 
   return {

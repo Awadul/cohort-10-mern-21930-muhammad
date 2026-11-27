@@ -1,21 +1,21 @@
 import { useState, useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { Plus, X, Columns3 } from 'lucide-react';
 import type { NoteStatus } from '../types';
-import styles from './QuickTackBar.module.css';
+import styles from './QuickAddBar.module.css';
 
-export interface QuickTackBarProps {
+export interface QuickAddBarProps {
   activeTag: string;
   onQuickCreate: (title: string, tag: string, status?: NoteStatus) => Promise<void>;
   inputRef?: RefObject<HTMLInputElement | null>;
   expandSignal?: number;
 }
 
-export default function QuickTackBar({
+export default function QuickAddBar({
   activeTag,
   onQuickCreate,
   inputRef,
   expandSignal = 0,
-}: QuickTackBarProps) {
+}: QuickAddBarProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [content, setContent] = useState('');
   const [addToBoard, setAddToBoard] = useState(false);
