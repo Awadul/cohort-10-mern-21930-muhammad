@@ -1,7 +1,13 @@
+import type React from 'react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import client from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import {
+  enqueueOfflineCapture,
+  getQueuedCaptures,
+  flushOfflineCaptures,
+} from '../utils/offlineQueue';
 import type { Note, NoteInput, ApiResponse } from '../types';
 
 function resolveSocketUrl(): string {
@@ -36,7 +42,30 @@ export interface UseNotesOptions {
   initialTag?: string;
 }
 
-export function useNotes(options: UseNotesOptions = {}) {
+export interface UseNotesReturn {
+  notes: Note[];
+  isLoading: boolean;
+  searchQuery: string;
+  setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
+  selectedTag: string;
+  setSelectedTag: React.Dispatch<React.SetStateAction<string>>;
+  errorMessage: string;
+  pendingOfflineCount?: number;
+  isOffline?: boolean;
+  allTags: string[];
+  addCustomFolder: (folderName: string) => string | undefined | void;
+  fetchNotes: () => Promise<void>;
+  createNote: (noteData: NoteInput) => Promise<Note>;
+  updateNote: (id: string, noteData: NoteInput) => Promise<Note>;
+  deleteNote: (id: string) => Promise<void>;
+  togglePin: (id: string, isPinned: boolean) => Promise<Note>;
+  exportNotes: (format?: 'json' | 'markdown') => Promise<void>;
+  importNotes: (file: File) => Promise<Note[]>;
+  removeNoteLocally: (id: string) => void;
+  restoreNoteLocally: (note: Note) => void;
+}
+
+export function useNotes(options: UseNotesOptions = {}): UseNotesReturn {
   const { autoSync = true, initialTag = '' } = options;
   const [notes, setNotes] = useState<Note[]>([]);
   const [knownServerTags, setKnownServerTags] = useState<string[]>(() => loadTagList(KNOWN_TAGS_KEY));
@@ -45,11 +74,15 @@ export function useNotes(options: UseNotesOptions = {}) {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTag, setSelectedTag] = useState<string>(initialTag);
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [pendingOfflineCount, setPendingOfflineCount] = useState<number>(0);
+  const [isOffline, setIsOffline] = useState<boolean>(
+    typeof navigator !== 'undefined' && navigator.onLine === false
+  );
 
   const requestIdRef = useRef<number>(0);
   const selectedTagRef = useRef<string>(selectedTag);
   const searchQueryRef = useRef<string>(searchQuery);
-  const { token, isAuthenticated } = useAuth();
+  const { token, user, isAuthenticated } = useAuth();
 
   useEffect(() => {
     selectedTagRef.current = selectedTag;
@@ -180,7 +213,78 @@ export function useNotes(options: UseNotesOptions = {}) {
     return () => window.removeEventListener('pinnate:note-created', handleExternalCreated);
   }, [autoSync, matchesTag, matchesSearch]);
 
+  useEffect(() => {
+    if (!autoSync || !isAuthenticated || !user?.id) return;
+
+    let isMounted = true;
+    const userId = user.id;
+
+    const syncQueuedNotes = async () => {
+      try {
+        const queued = await getQueuedCaptures(userId);
+        if (!isMounted) return;
+        setPendingOfflineCount(queued.length);
+        if (queued.length > 0 && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+          const { synced, remaining } = await flushOfflineCaptures(userId, async (payload) => {
+            await client.post<ApiResponse<Note>>('/notes', payload);
+          });
+          if (!isMounted) return;
+          setPendingOfflineCount(remaining);
+          if (synced > 0) {
+            await fetchNotes();
+          }
+        }
+      } catch (err) {
+        console.error('Failed to sync offline captures:', err);
+      }
+    };
+
+    void syncQueuedNotes();
+
+    const handleOnline = () => {
+      setIsOffline(false);
+      void syncQueuedNotes();
+    };
+    const handleOffline = () => {
+      setIsOffline(true);
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [autoSync, isAuthenticated, user?.id, fetchNotes]);
+
   const createNote = async (noteData: NoteInput): Promise<Note> => {
+    const queueLocally = async (): Promise<Note> => {
+      const ownerId = user?.id || 'local';
+      const queued = await enqueueOfflineCapture(ownerId, noteData);
+      const localNote: Note = {
+        id: queued.clientId,
+        userId: ownerId,
+        title: (noteData.title && noteData.title.trim()) || 'Untitled',
+        content: noteData.content || '',
+        color: noteData.color || 'slate',
+        status: noteData.status ?? null,
+        isPinned: Boolean(noteData.isPinned),
+        tags: Array.isArray(noteData.tags) ? noteData.tags : [],
+        createdAt: queued.queuedAt,
+        updatedAt: queued.queuedAt,
+      };
+      if (matchesTag(localNote) && matchesSearch(localNote)) {
+        setNotes((prev) => [localNote, ...prev]);
+      }
+      setPendingOfflineCount((prev) => prev + 1);
+      return localNote;
+    };
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return queueLocally();
+    }
+
     try {
       const response = await client.post<ApiResponse<Note>>('/notes', noteData);
       const created = response.data.data!;
@@ -188,7 +292,11 @@ export function useNotes(options: UseNotesOptions = {}) {
         setNotes((prev) => [created, ...prev.filter((n) => n.id !== created.id)]);
       }
       return created;
-    } catch (err) {
+    } catch (err: unknown) {
+      const hasHttpResponse = Boolean((err as { response?: unknown })?.response);
+      if (!hasHttpResponse) {
+        return queueLocally();
+      }
       console.error('Failed to create note:', err);
       throw err;
     }
@@ -311,6 +419,8 @@ export function useNotes(options: UseNotesOptions = {}) {
     selectedTag,
     setSelectedTag,
     errorMessage,
+    pendingOfflineCount,
+    isOffline,
     allTags,
     addCustomFolder,
     fetchNotes,

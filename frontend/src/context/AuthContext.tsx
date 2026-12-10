@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
-import client from '../api/client';
+import client, { TOKEN_REFRESHED_EVENT, SESSION_EXPIRED_EVENT } from '../api/client';
 import { syncGuestNotesIfAny } from '../utils/guestSync';
 import type { User, AuthContextValue, ApiResponse, AuthResponseData } from '../types';
 
@@ -30,6 +30,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     currentTokenRef.current = token;
   }, [token]);
+
+  useEffect(() => {
+    const handleTokenRefreshed = (event: Event) => {
+      const detail = (event as CustomEvent<AuthResponseData>).detail;
+      if (!detail?.token || !detail?.user) return;
+      currentTokenRef.current = detail.token;
+      setToken(detail.token);
+      setUser(detail.user);
+    };
+
+    const handleSessionExpired = () => {
+      currentTokenRef.current = null;
+      setToken(null);
+      setUser(null);
+    };
+
+    window.addEventListener(TOKEN_REFRESHED_EVENT, handleTokenRefreshed);
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () => {
+      window.removeEventListener(TOKEN_REFRESHED_EVENT, handleTokenRefreshed);
+      window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    };
+  }, []);
 
   const refreshUser = useCallback(async (): Promise<void> => {
     const sessionToken = token;
@@ -114,6 +137,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   const logout = (): void => {
+    const activeToken = currentTokenRef.current || localStorage.getItem('notes_auth_token');
     currentTokenRef.current = null;
     localStorage.removeItem('notes_auth_token');
     localStorage.removeItem('notes_user_data');
@@ -121,6 +145,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     localStorage.removeItem('notes_custom_folders');
     setToken(null);
     setUser(null);
+
+    void client
+      .post(
+        '/auth/logout',
+        {},
+        activeToken ? { headers: { Authorization: `Bearer ${activeToken}` } } : undefined
+      )
+      .catch((err) => {
+        console.error('Server logout request failed:', err);
+      });
   };
 
   const value: AuthContextValue = {

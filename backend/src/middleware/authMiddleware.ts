@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { isAccessTokenRevoked, AccessTokenPayload } from '../services/authService';
 
-export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
+export async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
   const authorizationHeader = req.headers.authorization;
   if (!authorizationHeader || !authorizationHeader.startsWith('Bearer ')) {
     res.status(401).json({ success: false, error: 'No token provided' });
@@ -10,7 +11,13 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction):
 
   const token = authorizationHeader.split(' ')[1];
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET as string) as { userId: string };
+    const payload = jwt.verify(token, process.env.JWT_SECRET as string) as AccessTokenPayload;
+    const isRevoked = await isAccessTokenRevoked(token, payload.jti);
+    if (isRevoked) {
+      res.status(401).json({ success: false, error: 'Token has been revoked' });
+      return;
+    }
+
     req.userId = payload.userId;
     next();
   } catch {

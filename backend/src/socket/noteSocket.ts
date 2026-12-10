@@ -2,12 +2,36 @@ import { Server as HttpServer } from 'http';
 import { Server, Socket } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import logger from '../utils/logger';
+import { isAccessTokenRevoked, AccessTokenPayload } from '../services/authService';
 
 interface AuthenticatedSocket extends Socket {
   userId?: string;
 }
 
 let socketServerInstance: Server | null = null;
+
+export async function authenticateSocket(
+  socket: AuthenticatedSocket,
+  next: (err?: Error) => void
+): Promise<void> {
+  const token = socket.handshake.auth?.token;
+  if (!token || typeof token !== 'string') {
+    next(new Error('Authentication required for real-time socket'));
+    return;
+  }
+
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET as string) as AccessTokenPayload;
+    if (await isAccessTokenRevoked(token, payload.jti)) {
+      next(new Error('Socket authentication token revoked'));
+      return;
+    }
+    socket.userId = payload.userId;
+    next();
+  } catch {
+    next(new Error('Invalid socket authentication token'));
+  }
+}
 
 export function initSocket(httpServer: HttpServer): Server {
   socketServerInstance = new Server(httpServer, {
@@ -18,30 +42,22 @@ export function initSocket(httpServer: HttpServer): Server {
   });
 
   socketServerInstance.use((socket: AuthenticatedSocket, next) => {
-    const token = socket.handshake.auth?.token;
-    if (!token) {
-      return next(new Error('Authentication required for real-time socket'));
-    }
-
-    try {
-      const payload = jwt.verify(token, process.env.JWT_SECRET as string) as { userId: string };
-      socket.userId = payload.userId;
-      return next();
-    } catch {
-      return next(new Error('Invalid socket authentication token'));
-    }
+    void authenticateSocket(socket, next);
   });
 
   socketServerInstance.on('connection', (socket: AuthenticatedSocket) => {
     socket.join(`user:${socket.userId}`);
     logger.info({ userId: socket.userId, socketId: socket.id }, 'Socket client connected');
 
-    const tokenCheckInterval = setInterval(() => {
+    const tokenCheckInterval = setInterval(async () => {
       const socketToken = socket.handshake.auth?.token;
       try {
-        jwt.verify(socketToken, process.env.JWT_SECRET as string);
+        const payload = jwt.verify(socketToken, process.env.JWT_SECRET as string) as AccessTokenPayload;
+        if (await isAccessTokenRevoked(socketToken, payload.jti)) {
+          throw new Error('Token revoked');
+        }
       } catch (err: any) {
-        logger.info({ userId: socket.userId, socketId: socket.id, err: err.message }, 'Socket token expired, disconnecting');
+        logger.info({ userId: socket.userId, socketId: socket.id, err: err.message }, 'Socket token expired or revoked, disconnecting');
         clearInterval(tokenCheckInterval);
         socket.disconnect(true);
       }

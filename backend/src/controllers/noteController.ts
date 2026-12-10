@@ -6,7 +6,24 @@ import { AuthRequest } from '../types';
 
 export async function handleGetNotes(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   try {
-    const notes = await noteService.getNotes(req.userId as string, { tag: req.query.tag as string });
+    const tag = req.query.tag as string | undefined;
+    const status = req.query.status as string | undefined;
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+
+    if (hasPagination) {
+      const page = req.query.page !== undefined ? Number(req.query.page) : undefined;
+      const limit = req.query.limit !== undefined ? Number(req.query.limit) : undefined;
+      const { notes, pagination } = await noteService.getNotesPaginated(req.userId as string, {
+        tag,
+        status,
+        page,
+        limit,
+      });
+      res.status(200).json({ success: true, data: notes, pagination });
+      return;
+    }
+
+    const notes = await noteService.getNotes(req.userId as string, { tag, status });
     res.status(200).json({ success: true, data: notes });
   } catch (err) {
     next(err);

@@ -1,12 +1,26 @@
 import { expect } from 'chai';
 import jwt from 'jsonwebtoken';
 import User from '../../src/models/User';
+import RefreshToken from '../../src/models/RefreshToken';
+import RevokedToken from '../../src/models/RevokedToken';
 import AppError from '../../src/utils/appError';
-import { registerUser, loginUser } from '../../src/services/authService';
+import {
+  registerUser,
+  loginUser,
+  issueRefreshToken,
+  refreshSession,
+  logoutSession,
+  isAccessTokenRevoked,
+  hashToken,
+} from '../../src/services/authService';
 
 describe('Auth Service', () => {
   beforeEach(async () => {
-    await User.deleteMany({});
+    await Promise.all([
+      User.deleteMany({}),
+      RefreshToken.deleteMany({}),
+      RevokedToken.deleteMany({}),
+    ]);
   });
 
   describe('registerUser', () => {
@@ -115,6 +129,74 @@ describe('Auth Service', () => {
         expect(appError.status).to.equal(400);
         expect(appError.message).to.equal('Email is required');
       }
+    });
+  });
+
+  describe('refreshSession & logoutSession', () => {
+    it('rotates refresh token and revokes the previous token', async () => {
+      const registered = await registerUser('Refresh User', 'refresh@example.com', 'ValidPassword123');
+      const { refreshToken: firstRefresh } = await issueRefreshToken(registered.user.id);
+
+      const rotated = await refreshSession(firstRefresh);
+      expect(rotated.token).to.be.a('string');
+      expect(rotated.refreshToken).to.be.a('string');
+      expect(rotated.refreshToken).to.not.equal(firstRefresh);
+      expect(rotated.user.email).to.equal('refresh@example.com');
+
+      const oldRecord = await RefreshToken.findOne({ tokenHash: hashToken(firstRefresh) });
+      expect(oldRecord).to.not.be.null;
+      expect(oldRecord!.revokedAt).to.not.be.null;
+      expect(oldRecord!.replacedByHash).to.equal(hashToken(rotated.refreshToken));
+    });
+
+    it('detects refresh token reuse and revokes the entire token family', async () => {
+      const registered = await registerUser('Reuse User', 'reuse@example.com', 'ValidPassword123');
+      const { refreshToken: firstRefresh } = await issueRefreshToken(registered.user.id);
+      const rotated = await refreshSession(firstRefresh);
+
+      try {
+        await refreshSession(firstRefresh);
+        expect.fail('Should have thrown reuse detection error');
+      } catch (err: unknown) {
+        expect(err).to.be.instanceOf(AppError);
+        expect((err as AppError).status).to.equal(401);
+        expect((err as AppError).message).to.equal('Refresh token reuse detected; session revoked');
+      }
+
+      const secondRecord = await RefreshToken.findOne({ tokenHash: hashToken(rotated.refreshToken) });
+      expect(secondRecord!.revokedAt).to.not.be.null;
+    });
+
+    it('rejects expired refresh tokens', async () => {
+      const registered = await registerUser('Expired User', 'expired@example.com', 'ValidPassword123');
+      const { refreshToken } = await issueRefreshToken(registered.user.id);
+      await RefreshToken.updateOne(
+        { tokenHash: hashToken(refreshToken) },
+        { $set: { expiresAt: new Date(Date.now() - 1000) } }
+      );
+
+      try {
+        await refreshSession(refreshToken);
+        expect.fail('Should have thrown expired error');
+      } catch (err: unknown) {
+        expect(err).to.be.instanceOf(AppError);
+        expect((err as AppError).status).to.equal(401);
+        expect((err as AppError).message).to.equal('Refresh token expired');
+      }
+    });
+
+    it('revokes both access token and refresh token family on logoutSession', async () => {
+      const registered = await registerUser('Logout User', 'logout@example.com', 'ValidPassword123');
+      const { refreshToken } = await issueRefreshToken(registered.user.id);
+
+      await logoutSession(registered.token, refreshToken);
+
+      const decoded = jwt.verify(registered.token, process.env.JWT_SECRET as string) as { jti?: string };
+      const isRevoked = await isAccessTokenRevoked(registered.token, decoded.jti);
+      expect(isRevoked).to.be.true;
+
+      const storedRefresh = await RefreshToken.findOne({ tokenHash: hashToken(refreshToken) });
+      expect(storedRefresh!.revokedAt).to.not.be.null;
     });
   });
 });

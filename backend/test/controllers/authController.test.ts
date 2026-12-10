@@ -2,10 +2,16 @@ import request from 'supertest';
 import { expect } from 'chai';
 import app from '../../src/app';
 import User from '../../src/models/User';
+import RefreshToken from '../../src/models/RefreshToken';
+import RevokedToken from '../../src/models/RevokedToken';
 
 describe('Auth & User Controller Endpoints', () => {
   beforeEach(async () => {
-    await User.deleteMany({});
+    await Promise.all([
+      User.deleteMany({}),
+      RefreshToken.deleteMany({}),
+      RevokedToken.deleteMany({}),
+    ]);
   });
 
   describe('POST /api/auth/register', () => {
@@ -131,6 +137,60 @@ describe('Auth & User Controller Endpoints', () => {
       expect(response.status).to.equal(401);
       expect(response.body.success).to.be.false;
       expect(response.body.error).to.equal('No token provided');
+    });
+  });
+
+  describe('POST /api/auth/refresh & POST /api/auth/logout', () => {
+    it('rotates refresh cookie on /api/auth/refresh and blocks replayed refresh cookies', async () => {
+      const agent = request.agent(app);
+      const registerRes = await agent.post('/api/auth/register').send({
+        name: 'Session User',
+        email: 'session@example.com',
+        password: 'SessionPassword123',
+      });
+
+      expect(registerRes.status).to.equal(201);
+      const initialCookies = registerRes.headers['set-cookie'] as unknown as string[];
+      expect(initialCookies).to.be.an('array');
+      expect(initialCookies.some((c) => c.startsWith('pinnate_refresh_token='))).to.be.true;
+
+      const refreshRes = await agent.post('/api/auth/refresh');
+      expect(refreshRes.status).to.equal(200);
+      expect(refreshRes.body.success).to.be.true;
+      expect(refreshRes.body.data).to.have.property('token');
+
+      const replayRes = await request(app)
+        .post('/api/auth/refresh')
+        .set('Cookie', initialCookies);
+      expect(replayRes.status).to.equal(401);
+      expect(replayRes.body.success).to.be.false;
+    });
+
+    it('revokes access token and clears refresh cookie on /api/auth/logout', async () => {
+      const agent = request.agent(app);
+      const registerRes = await agent.post('/api/auth/register').send({
+        name: 'Logout Flow User',
+        email: 'logoutflow@example.com',
+        password: 'SessionPassword123',
+      });
+
+      const accessToken = registerRes.body.data.token as string;
+      const logoutRes = await agent
+        .post('/api/auth/logout')
+        .set('Authorization', `Bearer ${accessToken}`);
+
+      expect(logoutRes.status).to.equal(200);
+      expect(logoutRes.body.success).to.be.true;
+      expect(logoutRes.body.data.loggedOut).to.be.true;
+
+      const meRes = await request(app)
+        .get('/api/users/me')
+        .set('Authorization', `Bearer ${accessToken}`);
+      expect(meRes.status).to.equal(401);
+      expect(meRes.body.error).to.equal('Token has been revoked');
+
+      const refreshAfterLogout = await agent.post('/api/auth/refresh');
+      expect(refreshAfterLogout.status).to.equal(401);
     });
   });
 });

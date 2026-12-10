@@ -180,4 +180,44 @@ describe('Note Controller Endpoints', () => {
       expect(response.body.data.count).to.equal(2);
     });
   });
+
+  describe('GET /api/notes pagination and stage filtering', () => {
+    it('filters notes by status and paginates when page/limit are provided', async () => {
+      await request(app)
+        .post('/api/notes')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({ title: 'Todo 1', status: 'todo' });
+      await request(app)
+        .post('/api/notes')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({ title: 'Todo 2', status: 'todo' });
+      await request(app)
+        .post('/api/notes')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({ title: 'Done 1', status: 'done' });
+
+      const statusRes = await request(app)
+        .get('/api/notes?status=todo')
+        .set('Authorization', `Bearer ${authToken}`);
+      expect(statusRes.status).to.equal(200);
+      expect(statusRes.body.data).to.have.lengthOf(2);
+
+      const pageRes = await request(app)
+        .get('/api/notes?status=todo&page=2&limit=1')
+        .set('Authorization', `Bearer ${authToken}`);
+      expect(pageRes.status).to.equal(200);
+      expect(pageRes.body.data).to.have.lengthOf(1);
+      expect(pageRes.body.pagination).to.deep.equal({
+        page: 2,
+        limit: 1,
+        total: 2,
+        totalPages: 2,
+      });
+
+      const invalidStatusRes = await request(app)
+        .get('/api/notes?status=bogus')
+        .set('Authorization', `Bearer ${authToken}`);
+      expect(invalidStatusRes.status).to.equal(400);
+    });
+  });
 });

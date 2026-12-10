@@ -40,7 +40,7 @@ export default function DashboardPage() {
   const initialUrlTag = searchParams.get('tag') || '';
 
   const {
-    notes, isLoading, errorMessage, fetchNotes, searchQuery, setSearchQuery, selectedTag, setSelectedTag,
+    notes, isLoading, errorMessage, pendingOfflineCount, isOffline, fetchNotes, searchQuery, setSearchQuery, selectedTag, setSelectedTag,
     allTags, addCustomFolder, createNote, updateNote, deleteNote, togglePin, exportNotes, importNotes,
     removeNoteLocally, restoreNoteLocally,
   } = useNotes({ initialTag: initialUrlTag });
@@ -420,6 +420,16 @@ export default function DashboardPage() {
         <div className={styles.pageHeadingRow}>
           <h1 className={styles.pageHeading}>{pageHeadingText}</h1>
         </div>
+
+        {(isOffline || (pendingOfflineCount ?? 0) > 0) && (
+          <div className={styles.syncNoticeBar} role="status">
+            <span>
+              {(pendingOfflineCount ?? 0) > 0
+                ? `Saved on this device (${pendingOfflineCount} waiting to sync)`
+                : 'Offline — new captures are saved on this device'}
+            </span>
+          </div>
+        )}
 
         {statusNotice && (
           <div

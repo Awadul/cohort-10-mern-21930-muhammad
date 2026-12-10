@@ -7,6 +7,19 @@ import './styles/global.css';
 
 installLocalMetricsGlobal();
 
+if (
+  typeof window !== 'undefined' &&
+  'serviceWorker' in navigator &&
+  typeof import.meta !== 'undefined' &&
+  import.meta.env?.PROD
+) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.error('Service worker registration failed:', err);
+    });
+  });
+}
+
 const rootElement = document.getElementById('root');
 if (rootElement) {
   ReactDOM.createRoot(rootElement).render(
