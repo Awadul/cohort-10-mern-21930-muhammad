@@ -69,15 +69,29 @@
   min-height: calc(100svh - 64px);
   z-index: 2;
   overflow: visible;
-  --hero-scene-image: linear-gradient(
-      to bottom,
-      rgba(250, 250, 250, 0.78),
-      rgba(250, 250, 250, 0.55)
-    ),
-    url('/hero-scene.jpg');
-  background-image: var(--hero-scene-image, none);
-  background-size: cover;
-  background-position: center bottom;
+  background-color: #071226;
+  background-image:
+    radial-gradient(ellipse 70% 60% at 78% 38%, rgba(14, 165, 233, 0.22), transparent 68%),
+    radial-gradient(ellipse 55% 50% at 12% 82%, rgba(59, 130, 246, 0.18), transparent 70%),
+    radial-gradient(ellipse 40% 38% at 94% 10%, rgba(249, 115, 22, 0.1), transparent 70%),
+    linear-gradient(180deg, #071226 0%, #0a1b36 52%, #0d2345 100%);
+}
+
+.heroTrack::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 150px;
+  background: linear-gradient(
+    to bottom,
+    rgba(250, 250, 250, 0) 0%,
+    rgba(250, 250, 250, 0.55) 55%,
+    var(--bg-app) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
 }
 
 .heroSticky {
@@ -87,6 +101,7 @@
   padding: 40px 24px 64px;
   overflow: visible;
   position: relative;
+  z-index: 2;
 }
 
 .heroInner {
@@ -817,7 +832,6 @@
 
   .heroTrack {
     min-height: auto;
-    background-image: none;
   }
   .heroSticky {
     position: static;
@@ -931,4 +945,252 @@
   font-variant-numeric: tabular-nums;
   min-width: 24px;
   text-align: right;
+}
+
+/* ── Navy night hero scene (after 21st.dev Aurora Hero + Starry Sky) ── */
+.heroScene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.heroGrid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.1) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 78% 72% at 62% 42%, #000 15%, transparent 78%);
+  mask-image: radial-gradient(ellipse 78% 72% at 62% 42%, #000 15%, transparent 78%);
+}
+
+.heroAurora {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.55;
+  will-change: transform;
+}
+
+.heroAuroraOne {
+  width: 620px;
+  height: 620px;
+  right: -120px;
+  top: -80px;
+  background: radial-gradient(
+    circle at 45% 45%,
+    rgba(56, 189, 248, 0.5) 0%,
+    rgba(14, 165, 233, 0.22) 38%,
+    transparent 70%
+  );
+  animation: heroDriftOne 26s ease-in-out infinite alternate;
+}
+
+.heroAuroraTwo {
+  width: 560px;
+  height: 560px;
+  left: -140px;
+  bottom: -160px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(59, 130, 246, 0.42) 0%,
+    rgba(37, 99, 235, 0.2) 40%,
+    transparent 72%
+  );
+  animation: heroDriftTwo 32s ease-in-out infinite alternate;
+}
+
+.heroAuroraThree {
+  width: 420px;
+  height: 420px;
+  right: 12%;
+  bottom: -140px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(249, 115, 22, 0.24) 0%,
+    rgba(249, 115, 22, 0.1) 40%,
+    transparent 72%
+  );
+  animation: heroDriftThree 24s ease-in-out infinite alternate;
+}
+
+@keyframes heroDriftOne {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-60px, 40px, 0) scale(1.12);
+  }
+}
+
+@keyframes heroDriftTwo {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  to {
+    transform: translate3d(70px, -50px, 0) scale(0.95);
+  }
+}
+
+@keyframes heroDriftThree {
+  from {
+    transform: translate3d(0, 0, 0) scale(0.95);
+    opacity: 0.5;
+  }
+  to {
+    transform: translate3d(-40px, -30px, 0) scale(1.1);
+    opacity: 0.75;
+  }
+}
+
+.heroStars {
+  position: absolute;
+  inset: 0;
+}
+
+.heroStar {
+  position: absolute;
+  border-radius: 50%;
+  background-color: #e2e8f0;
+  box-shadow: 0 0 6px rgba(186, 230, 253, 0.65);
+}
+
+.heroStarTwinkle {
+  animation: heroTwinkle 4s ease-in-out infinite alternate;
+}
+
+@keyframes heroTwinkle {
+  0% {
+    opacity: 0.2;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.heroMeteor {
+  position: absolute;
+  width: 110px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(226, 232, 240, 0), rgba(226, 232, 240, 0.9));
+  transform-origin: left center;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px rgba(147, 197, 253, 0.8));
+}
+
+.heroMeteorOne {
+  top: 16%;
+  left: 74%;
+  animation: heroMeteor 13s linear infinite;
+  animation-delay: 2.5s;
+}
+
+.heroMeteorTwo {
+  top: 9%;
+  left: 52%;
+  width: 80px;
+  animation: heroMeteor 19s linear infinite;
+  animation-delay: 9s;
+}
+
+@keyframes heroMeteor {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(215deg);
+  }
+  1.5% {
+    opacity: 0.9;
+  }
+  7% {
+    opacity: 0;
+    transform: translate3d(-260px, 185px, 0) rotate(215deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-260px, 185px, 0) rotate(215deg);
+  }
+}
+
+.heroGrain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  background-size: 140px 140px;
+}
+
+/* Light content on the navy hero */
+.heroTrack .heroTitle {
+  color: #f8fafc;
+}
+
+.heroTrack .heroSubtitle,
+.heroTrack .leadInLine {
+  color: #cbd5e1;
+}
+
+.heroTrack .primaryCta {
+  background-color: #f8fafc;
+  border-color: #f8fafc;
+  color: #0b1b33;
+}
+
+.heroTrack .primaryCta:hover {
+  background-color: #e2e8f0;
+  color: #0b1b33;
+}
+
+.heroTrack .primaryCta:focus-visible,
+.heroTrack .secondaryLink:focus-visible,
+.heroTrack .heroFigureCard:focus-visible {
+  outline-color: #f8fafc;
+}
+
+.heroTrack .secondaryLink {
+  background-color: rgba(248, 250, 252, 0.08);
+  border-color: rgba(226, 232, 240, 0.35);
+  color: #f1f5f9;
+}
+
+.heroTrack .secondaryLink:hover {
+  background-color: rgba(248, 250, 252, 0.16);
+  color: #ffffff;
+}
+
+.heroTrack .heroFigureReadout {
+  color: #cbd5e1;
+}
+
+.heroTrack .heroFigureReadoutText {
+  color: #f8fafc;
+}
+
+.heroTrack .heroFigureSliderLabel {
+  color: #cbd5e1;
+}
+
+.heroTrack input[type='range'] {
+  accent-color: #38bdf8;
+}
+
+.heroTrack .heroFigureCard,
+.heroTrack .mintCard {
+  box-shadow: var(--card-shadow), 0 16px 34px rgba(2, 6, 23, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroAurora,
+  .heroStarTwinkle {
+    animation: none;
+  }
+
+  .heroMeteor {
+    display: none;
+  }
 }

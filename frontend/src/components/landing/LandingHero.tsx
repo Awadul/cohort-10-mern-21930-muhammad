@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Plus, Pin } from 'lucide-react';
 import { EASE_TACTILE } from '../../brand/motion';
 import LandingCardStack from './LandingCardStack';
+import LandingHeroScene from './LandingHeroScene';
 import { TransitionLink } from '../../context/PageTransitionContext';
 import styles from '../../pages/LandingPage.module.css';
 
@@ -11,6 +12,7 @@ export default function LandingHero() {
 
   return (
     <section className={styles.heroTrack}>
+      <LandingHeroScene />
       <div className={styles.heroSticky}>
         <div className={styles.heroInner}>
           <motion.div

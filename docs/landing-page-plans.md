@@ -1,6 +1,6 @@
 # Landing page — goal, design mechanisms, state
 
-Scope: `frontend/src/pages/LandingPage.tsx`, `LandingPage.module.css`, `frontend/src/components/landing/*`, `frontend/index.html`, `frontend/public/og-image.png`, `frontend/public/hero-scene.jpg`, `frontend/public/robots.txt`.
+Scope: `frontend/src/pages/LandingPage.tsx`, `LandingPage.module.css`, `frontend/src/components/landing/*` (including `LandingHeroScene.tsx`), `frontend/index.html`, `frontend/public/og-image.png`, `frontend/public/robots.txt`.
 Locked design system: `DESIGN.md` ("Calm Pinboard"). Tests in `frontend/src/__tests__/LandingPage.test.tsx` and `PinnateMark.test.tsx` must stay green.
 
 ## Goal
@@ -18,7 +18,7 @@ The landing page must turn a first-time visitor into a first note or an account,
 - **Tokens and color rules** (`frontend/src/styles/global.css`, `DESIGN.md`): paper `#fafafa`, ink `#18181b`, pastel note surfaces. Blue means activity and In Progress. Orange means Done only. Red means pushpin on pinned cards only. Text contrast stays at 4.5:1 or better.
 - **Type:** Plus Jakarta Sans for headings and body (clamp scales, tight tracking, `text-wrap: balance`). JetBrains Mono for keycaps, read-outs, and numbers (`tabular-nums`).
 - **Layout:** max `1160px` content width, sticky `64px` top nav per DESIGN.md, page flow is top nav → hero → feature tabs → how it works → pinned CTA → footer with `PinnateMark`.
-- **Hero scene layout:** `.heroSticky`/`.heroTrack` set the scroll frame. `.deskStage` sits at the bottom-right and rises from the bottom edge (`bottom: -48px`). `.heroTrack` sets `--hero-scene-image` to a paper gradient over `public/hero-scene.jpg` (calm paper scene, open space upper-left for the headline). Below `768px`, the page stacks normally and the scene image is hidden.
+- **Hero scene layout:** `.heroSticky`/`.heroTrack` set the scroll frame. `.deskStage` sits at the bottom-right and rises from the bottom edge (`bottom: -48px`). The hero is a navy night scene built in code (`LandingHeroScene.tsx`): deep navy gradient, masked grid, slow drifting aurora blobs, seeded twinkling stars, rare shooting stars, and faint film grain. Effects follow 21st.dev "Aurora Hero" and "Starry Sky Background". Hero copy, buttons, and the card read-out switch to light colours on navy. A bottom gradient fades the navy into the page paper so there is no hard bottom edge. Below `768px`, the page stacks normally with the same navy scene.
 - **Signature figure** (`LandingCardStack.tsx`): three pastel cards (sage/sand/lavender) in a fanned rest pose. Pointer hover or click lifts a card and parts its neighbours. The stagger slider sets the spread (0.4 / 0.8 / 1.2). A read-out shows `card N · label` or `rest`.
 - **Motion:** framer-motion with `MotionConfig reducedMotion="user"` and `EASE_TACTILE` (`cubic-bezier(0.16, 1, 0.3, 1)`). The scroll thread, hero entrance, tabs, and pinned CTA use short settle motion. With reduced motion, the card stack stays in its static rest pose and skips the tab order.
 - **Accessibility:** card stack is a `group` with `button` cards (`aria-pressed`, names like "To Do, card 1 of 3"). Keyboard: Tab, Enter/Space to lift or release, arrow keys/Home/End to move focus. The read-out is `aria-live="polite"`. Decorative mint card and dock preview are `aria-hidden`. Tabs, CTAs, and links have 2px ink `:focus-visible` rings. Icon stroke is 1.5 and sizes are 14–16px.
@@ -27,12 +27,12 @@ The landing page must turn a first-time visitor into a first note or an account,
 - **Font loading:** Google Fonts CSS is preloaded and loaded without blocking first paint, with a `<noscript>` fallback.
 - **Guardrails:** global `overflow-x: clip`, no `transition: all`, 4px spacing grid, `overflow-wrap: break-word`, `min-width: 0` on headings. Plain Pinnate vocabulary only (no "Desk", "Tack", "Cloud Desk").
 
-## State (after the P2 / Lighthouse pass)
+## State (after the navy night hero pass)
 
-- The plan docs, hero scene image, robots.txt, font loading fix, and Lighthouse results are committed and pushed to `origin/develop`.
+- The plan docs, robots.txt, font loading fix, and Lighthouse results are committed and pushed to `origin/develop`. The navy night hero replaces the generated scene image.
 - Frontend build (tsc + vite) passes. `LandingPage.test.tsx` and `PinnateMark.test.tsx` pass (4/4).
-- Lighthouse on the production build (`vite preview`, mobile emulation): performance 76, accessibility 100, best practices 100, SEO 100. Metrics: FCP 2.8 s, LCP 3.3 s, TBT 430 ms, CLS 0.001.
-- The hero scene image was viewed in the browser at 1280px. Mobile hiding and reduced-motion pose were not viewed again.
+- Lighthouse on the production build (`vite preview`, mobile emulation, before the night hero change): performance 76, accessibility 100, best practices 100, SEO 100. Metrics: FCP 2.8 s, LCP 3.3 s, TBT 430 ms, CLS 0.001.
+- The navy night hero and its bottom fade were viewed in the browser at 1280px. The mobile layout and reduced-motion state were not viewed.
 - Keyboard steps and the share image preview on social platforms were not tested in a browser or a scraper.
 
 ## How far along
@@ -42,7 +42,7 @@ Plan items: **6 done, 1 decided, 1 partial, 1 blocked on material, 1 not started
 | Plan | What | Status |
 |---|---|---|
 | P1 | Signature card-stack figure in hero | Done (`99931ef`, keyboard added in `c870b51`) |
-| P2 | Scene-hero layout | Done: layout (`d72744b`), scene image `public/hero-scene.jpg` with paper overlay, hidden on mobile |
+| P2 | Scene-hero layout | Done: layout (`d72744b`); navy night hero scene in code (`LandingHeroScene.tsx`) with bottom fade into paper |
 | P3 | Social proof slot | Blocked: needs real count, one named quote, and 2–3 logos |
 | P4 | Tabs vs alternating sections | Decided: keep tabs (test stays intact); no analytics to compare |
 | P5 | Mobile hero simplification | Done (`b1ae7f1`) |
@@ -59,14 +59,14 @@ Extra work completed outside P1–P10:
 - How-it-works section, footer brand mark, mobile footer fix (`dcc3085`, `2867cb4`).
 - Landing plan docs (`adb5495`, `f916d9c`, `7496476`, `82b125f`, `3453523`).
 - Keyboard support and SEO/social share tags (`c870b51`).
-- Hero scene image, `robots.txt`, non-blocking fonts, Lighthouse run.
+- Navy night hero scene (replaces the generated image), `robots.txt`, non-blocking fonts, Lighthouse run.
 
 Rough progress: core landing work is about 80% done. The remaining gap needs outside input or is optional: real proof material (P3), a decision on the story video (P9), the production URL for absolute share tags, and two performance options that touch the landing test or slow connections (P10).
 
 ## Remaining plan details
 
-### P2 — Scene image (done)
-`frontend/public/hero-scene.jpg` (1392×752, 44 KB) sits under a paper gradient in `.heroTrack` and is hidden below `768px`.
+### P2 — Scene hero (done)
+The generated image was removed because it did not match the site theme. The scene is now built in code in `LandingHeroScene.tsx` with navy blue night colours and 21st.dev-style effects. `.heroTrack` fades to paper at the bottom so there is no hard border.
 
 ### P3 — Social proof (blocked)
 Add a quiet proof row only when real data exists. Ask for: real customer count, one quote with a name, and 2–3 logos the user may show. Do not fabricate.
