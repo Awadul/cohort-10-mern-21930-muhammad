@@ -84,7 +84,7 @@
   left: 0;
   right: 0;
   bottom: -1px;
-  height: 150px;
+  height: 64px;
   background: linear-gradient(
     to bottom,
     rgba(250, 250, 250, 0) 0%,
@@ -95,11 +95,13 @@
   z-index: 1;
 }
 
+/* Bottom padding keeps copy above the bottom fade. The minimum height keeps
+   the bottom-anchored card stage clear of the header on short screens. */
 .heroSticky {
-  min-height: 100svh;
+  min-height: max(100svh, 660px);
   display: flex;
   align-items: center;
-  padding: 104px 24px 64px;
+  padding: 104px 24px 104px;
   overflow: visible;
   position: relative;
   z-index: 2;
@@ -139,7 +141,7 @@
 .deskStage {
   position: absolute;
   right: 24px;
-  bottom: -48px;
+  bottom: 72px;
   width: 360px;
   padding: 0;
   display: flex;
@@ -806,13 +808,10 @@
   .heroTrack {
     min-height: auto;
   }
-  .heroTrack::after {
-    height: 110px;
-  }
   .heroSticky {
     position: static;
     min-height: auto;
-    padding: 96px 20px 56px;
+    padding: 96px 20px 88px;
   }
   .heroInner {
     grid-template-columns: 1fr;

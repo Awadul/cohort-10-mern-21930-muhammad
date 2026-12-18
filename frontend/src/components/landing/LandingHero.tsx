@@ -65,7 +65,7 @@ export default function LandingHero() {
 
             <div className={styles.dockPreview} aria-hidden="true">
               <Plus size={16} strokeWidth={1.5} />
-              <span>Quick add a note to #work… (press Enter)</span>
+              <span>Quick add a note to #work…</span>
               <kbd className={styles.kbdBadge}>ENTER</kbd>
             </div>
           </motion.div>
