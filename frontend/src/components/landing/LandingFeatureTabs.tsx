@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Columns3, BarChart2, PenLine, Command } from 'lucide-react';
 import { EASE_TACTILE } from '../../brand/motion';
-import { BoardVisual, ProgressVisual, CommandsVisual } from './LandingVisuals';
+const BoardVisual = lazy(() => import('./LandingVisuals').then((m) => ({ default: m.BoardVisual })));
+const ProgressVisual = lazy(() => import('./LandingVisuals').then((m) => ({ default: m.ProgressVisual })));
+const CommandsVisual = lazy(() => import('./LandingVisuals').then((m) => ({ default: m.CommandsVisual })));
 import LandingInteractiveScratchpad from './LandingInteractiveScratchpad';
 import styles from '../../pages/LandingPage.module.css';
 
@@ -97,7 +99,9 @@ export default function LandingFeatureTabs() {
                 <h2 className={styles.sectionHeading}>{active.heading}</h2>
                 <p className={styles.sectionLead}>{active.body}</p>
               </div>
-              <div className={styles.tabVisual}>{active.visual}</div>
+              <div className={styles.tabVisual}>
+                <Suspense fallback={null}>{active.visual}</Suspense>
+              </div>
             </motion.div>
           </AnimatePresence>
         </div>
