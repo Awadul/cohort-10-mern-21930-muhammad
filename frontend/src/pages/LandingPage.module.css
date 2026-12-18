@@ -265,6 +265,13 @@
   background-color: rgba(0, 0, 0, 0.04);
 }
 
+.tabBtn:focus-visible,
+.primaryCta:focus-visible,
+.secondaryLink:focus-visible {
+  outline: 2px solid var(--border-dark);
+  outline-offset: 2px;
+}
+
 .tabBtnActive {
   background-color: var(--bg-surface);
   color: var(--text-main);
@@ -787,6 +794,10 @@
   .boardPreviewGrid { grid-template-columns: 1fr; }
   .progressPreviewGrid { grid-template-columns: 1fr; }
   .howItWorksGrid { grid-template-columns: 1fr; }
+
+  .dockPreview { display: none; }
+  .mintCard { padding: 16px; }
+  .deskStage { gap: 12px; }
 
   .heroTrack { min-height: auto; }
   .heroSticky {
