@@ -2,10 +2,12 @@ import { useRef } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Pin } from 'lucide-react';
+import PinnateMark from '../components/brand/PinnateMark';
 import { EASE_TACTILE } from '../brand/motion';
 import { useAuth } from '../context/AuthContext';
 import LandingHero from '../components/landing/LandingHero';
 import LandingFeatureTabs from '../components/landing/LandingFeatureTabs';
+import LandingHowItWorks from '../components/landing/LandingHowItWorks';
 import LandingScrollThread from '../components/landing/LandingScrollThread';
 import PublicTopNav from '../components/PublicTopNav';
 import { TransitionLink } from '../context/PageTransitionContext';
@@ -71,10 +73,12 @@ export default function LandingPage() {
           <main>
             <LandingHero />
             <LandingFeatureTabs />
+            <LandingHowItWorks />
             <PinnedNoteCta />
           </main>
 
           <footer className={styles.footer}>
+            <PinnateMark size={20} />
             <span>Pinnate</span>
             <span className={styles.pronounceInline}>(PIN-ayt)</span>
             <span aria-hidden="true">·</span>

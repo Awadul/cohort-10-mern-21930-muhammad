@@ -88,6 +88,8 @@
 }
 
 .heroTitle {
+  overflow-wrap: break-word;
+  min-width: 0;
   font-size: clamp(2.5rem, 5.5vw, 4.5rem);
   font-weight: 800;
   line-height: 1.04;
@@ -195,6 +197,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xs);
   color: var(--text-main);
+  font-variant-numeric: tabular-nums;
 }
 
 .leadInLine {
@@ -296,6 +299,8 @@
 
 /* ── Shared section text ── */
 .sectionHeading {
+  overflow-wrap: break-word;
+  min-width: 0;
   font-size: clamp(1.9rem, 3.8vw, 2.75rem);
   font-weight: 800;
   letter-spacing: -0.025em;
@@ -654,6 +659,8 @@
 }
 
 .pinnedCtaHeading {
+  overflow-wrap: break-word;
+  min-width: 0;
   font-size: clamp(1.4rem, 2.8vw, 2rem);
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -704,6 +711,71 @@
   gap: 8px 12px;
 }
 
+/* ── How it works ── */
+.howItWorksSection {
+  position: relative;
+  z-index: 2;
+  padding: 72px 24px 96px;
+}
+
+.howItWorksInner {
+  max-width: 1160px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.howItWorksGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 8px;
+}
+
+.howItWorksStep {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.howItWorksNumber {
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.howItWorksIcon {
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+}
+
+.howItWorksTitle {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin: 0;
+  color: var(--text-main);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.howItWorksBody {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  margin: 0;
+  text-wrap: pretty;
+}
+
 @media (max-width: 1023px) {
   .scrollThreadLayer {
     z-index: 0;
@@ -714,6 +786,7 @@
 @media (max-width: 768px) {
   .boardPreviewGrid { grid-template-columns: 1fr; }
   .progressPreviewGrid { grid-template-columns: 1fr; }
+  .howItWorksGrid { grid-template-columns: 1fr; }
 
   .heroTrack { min-height: auto; }
   .heroSticky {
