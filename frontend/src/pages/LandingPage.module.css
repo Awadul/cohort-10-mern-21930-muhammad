@@ -877,6 +877,12 @@
   align-items: flex-start;
   cursor: pointer;
   user-select: none;
+  color: var(--text-main);
+}
+
+.heroFigureCard:focus-visible {
+  outline: 2px solid var(--border-dark);
+  outline-offset: 3px;
 }
 
 .heroFigureCardLabel {

@@ -41,13 +41,12 @@ export default function LandingHero() {
           <motion.div
             className={styles.deskStage}
             data-thread-anchor="hero-stage"
-            aria-hidden="true"
             initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.06, ease: EASE_TACTILE }}
           >
             <LandingCardStack />
-            <div className={styles.mintCard}>
+            <div className={styles.mintCard} aria-hidden="true">
               <span className={styles.pinDot} />
               <div className={styles.mintHeaderRow}>
                 <h2 className={styles.mintTitle}>Ship v1 roadmap</h2>
@@ -62,7 +61,7 @@ export default function LandingHero() {
               </div>
             </div>
 
-            <div className={styles.dockPreview}>
+            <div className={styles.dockPreview} aria-hidden="true">
               <Plus size={16} strokeWidth={1.5} />
               <span>Quick add a note to #work… (press Enter)</span>
               <kbd className={styles.kbdBadge}>ENTER</kbd>
