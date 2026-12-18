@@ -102,6 +102,7 @@ body {
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
 #root {
@@ -117,7 +118,7 @@ button {
   background: none;
   font-family: inherit;
   font-size: inherit;
-  transition: all 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease, opacity 120ms ease;
 }
 
 input,
