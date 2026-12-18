@@ -7,6 +7,9 @@
 
 /* ── Shared button styles ── */
 .secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 8px 16px;
   border-radius: var(--radius-full);
   border: 1px solid var(--border-subtle);
@@ -803,10 +806,13 @@
   .heroTrack {
     min-height: auto;
   }
+  .heroTrack::after {
+    height: 110px;
+  }
   .heroSticky {
     position: static;
     min-height: auto;
-    padding: 96px 20px 36px;
+    padding: 96px 20px 56px;
   }
   .heroInner {
     grid-template-columns: 1fr;
@@ -827,6 +833,8 @@
   }
 
   .tabsSection { padding: 48px 20px 64px; }
+  .howItWorksSection { padding: 48px 20px 64px; }
+  .pinnedCtaSection { padding: 48px 20px 64px; }
 
   .visualStage { max-height: none; padding: 20px; }
 
@@ -835,8 +843,14 @@
   }
 
   .footer {
-    padding: 24px 24px 36px 24px;
+    padding: 24px 20px 32px 20px;
     gap: 8px 8px;
+  }
+
+  .tabBtn,
+  .secondaryLink,
+  .primaryCta {
+    min-height: 44px;
   }
 
   .heroFigure { display: none; }
@@ -1044,6 +1058,10 @@
 }
 
 .heroTrack .heroFigureSliderLabel {
+  color: #cbd5e1;
+}
+
+.heroTrack .pronounceInline {
   color: #cbd5e1;
 }
 
