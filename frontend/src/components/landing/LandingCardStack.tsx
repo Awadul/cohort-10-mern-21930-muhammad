@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { EASE_TACTILE } from '../../brand/motion';
 import styles from '../../pages/LandingPage.module.css';
@@ -20,6 +20,44 @@ export default function LandingCardStack() {
   const [active, setActive] = useState<number | null>(null);
   const [stagger, setStagger] = useState(0.8);
   const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
+  const CARD_HALF_W = 85;
+  const CARD_HALF_H = 55;
+
+  function cardAtPointer(clientX: number, clientY: number): number | null {
+    const stage = stageRef.current;
+    if (!stage) return null;
+    const rect = stage.getBoundingClientRect();
+    const x = clientX - (rect.left + rect.width / 2);
+    const y = clientY - (rect.top + rect.height / 2);
+    // Pick the card whose resting centre is nearest. Fixed boundaries keep the
+    // active card stable while cards move under the pointer.
+    let nearest = -1;
+    let best = Infinity;
+    for (let i = 0; i < REST.length; i++) {
+      const t = REST[i];
+      const d = (x - t.x) ** 2 + (y - t.y) ** 2;
+      if (d < best) {
+        best = d;
+        nearest = i;
+      }
+    }
+    if (nearest < 0) return null;
+    const t = REST[nearest];
+    if (Math.abs(x - t.x) > CARD_HALF_W || Math.abs(y - t.y) > CARD_HALF_H) return null;
+    return nearest;
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (reduce || event.pointerType !== 'mouse') return;
+    setActive(cardAtPointer(event.clientX, event.clientY));
+  }
+
+  function handlePointerLeave() {
+    if (reduce) return;
+    setActive(null);
+  }
 
   const spread = stagger * 28;
   const extraRot = stagger * 7;
@@ -58,8 +96,14 @@ export default function LandingCardStack() {
       : `card ${active + 1}: ${CARDS[active].label}`;
 
   return (
-    <div className={styles.heroFigure} role="group" aria-label="Sample board cards">
-      <div className={styles.heroFigureStage}>
+    <div
+      className={styles.heroFigure}
+      role="group"
+      aria-label="Sample board cards"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+    >
+      <div ref={stageRef} className={styles.heroFigureStage}>
         {CARDS.map((card, i) => {
           const t = transformFor(i);
           return (
@@ -76,12 +120,6 @@ export default function LandingCardStack() {
               tabIndex={reduce ? undefined : 0}
               aria-label={reduce ? undefined : `${card.label}, card ${i + 1} of ${CARDS.length}`}
               aria-pressed={reduce ? undefined : active === i}
-              onHoverStart={() => {
-                if (!reduce) setActive(i);
-              }}
-              onHoverEnd={() => {
-                if (!reduce) setActive(null);
-              }}
               onKeyDown={(e) => {
                 if (reduce) return;
                 if (e.key === 'Enter' || e.key === ' ') {
