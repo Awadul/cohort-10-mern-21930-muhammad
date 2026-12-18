@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Plus, Pin } from 'lucide-react';
 import { EASE_TACTILE } from '../../brand/motion';
+import LandingCardStack from './LandingCardStack';
 import { TransitionLink } from '../../context/PageTransitionContext';
 import styles from '../../pages/LandingPage.module.css';
 
@@ -45,6 +46,7 @@ export default function LandingHero() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.06, ease: EASE_TACTILE }}
           >
+            <LandingCardStack />
             <div className={styles.mintCard}>
               <span className={styles.pinDot} />
               <div className={styles.mintHeaderRow}>

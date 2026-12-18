@@ -827,4 +827,75 @@
     padding: 24px 24px 36px 24px;
     gap: 8px 8px;
   }
+
+  .heroFigure { display: none; }
+}
+
+/* ── Hero card stack (P1 signature) ── */
+.heroFigure {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  margin: 0 auto 16px;
+}
+
+.heroFigureStage {
+  position: relative;
+  height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.heroFigureCard {
+  position: absolute;
+  width: 170px;
+  height: 110px;
+  border: 2px solid var(--card-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--card-shadow);
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  cursor: pointer;
+  user-select: none;
+}
+
+.heroFigureCardLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.heroFigureReadout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+
+.heroFigureReadoutText {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.heroFigureSliderLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-subtle);
+}
+
+.heroFigureSliderValue {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  min-width: 24px;
+  text-align: right;
 }
