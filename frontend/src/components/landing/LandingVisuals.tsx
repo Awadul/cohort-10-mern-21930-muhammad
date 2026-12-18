@@ -124,10 +124,10 @@ export function ProgressVisual() {
 
 export function CommandsVisual() {
   const commandItems = [
-    { icon: <Columns3 size={13} />, label: 'Switch to Board view', hint: '' },
-    { icon: <BarChart2 size={13} />, label: 'Open Progress', hint: '' },
-    { icon: <Pin size={13} />, label: 'Toggle pinned notes filter', hint: 'P' },
-    { icon: <HelpCircle size={13} />, label: 'Open keyboard shortcuts', hint: '?' },
+    { icon: <Columns3 size={14} strokeWidth={1.5} />, label: 'Switch to Board view', hint: '' },
+    { icon: <BarChart2 size={14} strokeWidth={1.5} />, label: 'Open Progress', hint: '' },
+    { icon: <Pin size={14} strokeWidth={1.5} />, label: 'Toggle pinned notes filter', hint: 'P' },
+    { icon: <HelpCircle size={14} strokeWidth={1.5} />, label: 'Open keyboard shortcuts', hint: '?' },
   ];
 
   return (

@@ -57,15 +57,15 @@ export default function LandingFeatureSections() {
           <LandingInteractiveScratchpad />
           <div className={styles.essentialsRow} aria-hidden="true">
             <span className={styles.essentialsPill}>
-              <Pin size={13} />
+              <Pin size={14} strokeWidth={1.5} />
               <span>Pinned notes</span>
             </span>
             <span className={styles.essentialsPill}>
-              <Folder size={13} />
+              <Folder size={14} strokeWidth={1.5} />
               <span>#work · #ideas</span>
             </span>
             <span className={styles.essentialsPill}>
-              <Command size={13} />
+              <Command size={14} strokeWidth={1.5} />
               <span>⌘K Commands</span>
             </span>
           </div>

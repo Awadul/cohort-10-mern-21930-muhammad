@@ -20,7 +20,7 @@ export default function LandingInteractiveScratchpad({ compact = false }: { comp
   return (
     <div className={`${styles.visualStage} ${compact ? styles.visualStageCompact : ''}`}>
       <div className={styles.miniInputRow}>
-        <Plus size={16} />
+        <Plus size={16} strokeWidth={1.5} />
         <input
           type="text"
           className={styles.miniInput}
@@ -48,7 +48,7 @@ export default function LandingInteractiveScratchpad({ compact = false }: { comp
           />
           <span className={styles.draftTitleText}>{savedDraft}</span>
           <button type="button" className={styles.miniTackBtn} onClick={() => setIsAdded(false)}>
-            <Check size={13} />
+            <Check size={14} strokeWidth={1.5} />
             <span>Added to notes</span>
           </button>
         </motion.div>
@@ -56,7 +56,7 @@ export default function LandingInteractiveScratchpad({ compact = false }: { comp
         <div className={styles.miniDraftRow}>
           <span>{savedDraft}</span>
           <button type="button" className={styles.miniTackBtn} onClick={() => setIsAdded(true)}>
-            <ArrowUpRight size={13} />
+            <ArrowUpRight size={14} strokeWidth={1.5} />
             <span>Add to notes</span>
           </button>
         </div>

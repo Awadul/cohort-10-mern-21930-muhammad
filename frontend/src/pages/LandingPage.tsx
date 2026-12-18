@@ -34,7 +34,7 @@ function PinnedNoteCta() {
         <div className={styles.ctaGroup}>
           <TransitionLink to="/signup" className={styles.primaryCta}>
             <span>Get started</span>
-            <ArrowRight size={16} />
+            <ArrowRight size={16} strokeWidth={1.5} />
           </TransitionLink>
           <Link to="/scratchpad" className={styles.secondaryLink}>
             Try Scratchpad
@@ -44,7 +44,7 @@ function PinnedNoteCta() {
           </TransitionLink>
         </div>
         <div className={styles.pinnedCtaMeta}>
-          <Pin size={12} />
+          <Pin size={12} strokeWidth={1.5} />
           <span>Pinned</span>
         </div>
       </motion.div>

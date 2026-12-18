@@ -25,7 +25,7 @@ export default function LandingFeatureTabs() {
     {
       id: 'board',
       label: 'Board',
-      icon: <Columns3 size={15} />,
+      icon: <Columns3 size={16} strokeWidth={1.5} />,
       heading: 'Move plans forward at your own pace',
       body: 'Three calm stages—To Do, In Progress, Done—with color-matched cards that settle softly when moved.',
       visual: <BoardVisual />,
@@ -33,7 +33,7 @@ export default function LandingFeatureTabs() {
     {
       id: 'progress',
       label: 'Progress',
-      icon: <BarChart2 size={15} />,
+      icon: <BarChart2 size={16} strokeWidth={1.5} />,
       heading: 'See how far you have come—no streak to break',
       body: 'Factual activity bars, a plan completion ring, and recent updates without missed-day guilt.',
       visual: <ProgressVisual />,
@@ -41,7 +41,7 @@ export default function LandingFeatureTabs() {
     {
       id: 'scratchpad',
       label: 'Scratchpad',
-      icon: <PenLine size={15} />,
+      icon: <PenLine size={16} strokeWidth={1.5} />,
       heading: 'Capture first. Organize when ready.',
       body: 'Local drafts stay on your device until you click Add to notes. No account needed to start.',
       visual: <LandingInteractiveScratchpad compact />,
@@ -49,7 +49,7 @@ export default function LandingFeatureTabs() {
     {
       id: 'commands',
       label: 'Commands',
-      icon: <Command size={15} />,
+      icon: <Command size={16} strokeWidth={1.5} />,
       heading: '⌘K reaches every view from your keyboard',
       body: 'Search notes, switch between Board and Grid, open Progress, or inspect shortcuts in one keystroke.',
       visual: <CommandsVisual />,

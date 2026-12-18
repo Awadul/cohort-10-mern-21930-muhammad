@@ -111,7 +111,7 @@
   padding: 20px 8px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .mintCard {
@@ -123,7 +123,7 @@
   padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .mintHeaderRow {
@@ -134,10 +134,10 @@
 
 .pinDot {
   position: absolute;
-  top: -10px;
+  top: -8px;
   left: 20px;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: var(--radius-full);
   background-color: var(--pin-red);
   border: 2px solid var(--border-dark);
@@ -247,7 +247,7 @@
   gap: 6px;
   padding: 8px 16px;
   border-radius: 7px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-muted);
   background: transparent;
@@ -306,7 +306,7 @@
 }
 
 .sectionLead {
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.6;
   color: var(--text-muted);
   max-width: 52ch;
@@ -375,11 +375,11 @@
 
 .miniPushpin {
   position: absolute;
-  top: -5px;
+  top: -4px;
   left: 50%;
   transform: translateX(-50%);
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: var(--radius-full);
   background: var(--pin-red);
   border: 1.5px solid var(--border-dark);
@@ -390,7 +390,7 @@
   width: 100%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
   text-align: left;
   margin-top: 8px;
 }
@@ -484,14 +484,14 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 14px;
+  gap: 16px;
   text-align: left;
 }
 
 .miniInputRow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 10px 14px;
   background-color: var(--bg-app);
   border: 1px solid var(--border-subtle);
@@ -631,10 +631,10 @@
 
 .pinnedCtaPin {
   position: absolute;
-  top: -14px;
+  top: -12px;
   left: 40px;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: var(--radius-full);
   background-color: var(--pin-red);
   border: 2px solid var(--border-dark);
@@ -675,7 +675,7 @@
 .pinnedCtaMeta {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-subtle);

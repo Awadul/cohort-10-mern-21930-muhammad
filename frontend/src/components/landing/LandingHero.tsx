@@ -26,7 +26,7 @@ export default function LandingHero() {
             <div className={styles.ctaGroup}>
               <TransitionLink to="/signup" className={styles.primaryCta}>
                 <span>Get started</span>
-                <ArrowRight size={16} />
+                <ArrowRight size={16} strokeWidth={1.5} />
               </TransitionLink>
               <Link to="/scratchpad" className={styles.secondaryLink}>
                 Try Scratchpad
@@ -49,7 +49,7 @@ export default function LandingHero() {
               <span className={styles.pinDot} />
               <div className={styles.mintHeaderRow}>
                 <h2 className={styles.mintTitle}>Ship v1 roadmap</h2>
-                <Pin size={14} />
+                <Pin size={14} strokeWidth={1.5} />
               </div>
               <p className={styles.mintBody}>
                 Draft thoughts in Scratchpad, then add finished plans straight onto your Board.
@@ -61,7 +61,7 @@ export default function LandingHero() {
             </div>
 
             <div className={styles.dockPreview}>
-              <Plus size={16} />
+              <Plus size={16} strokeWidth={1.5} />
               <span>Quick add a note to #work… (press Enter)</span>
               <kbd className={styles.kbdBadge}>ENTER</kbd>
             </div>
