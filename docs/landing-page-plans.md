@@ -6,6 +6,8 @@ Scope: `frontend/src/pages/LandingPage.tsx`, `LandingPage.module.css`, `frontend
 - Unslop polish pass (icon stroke 1.5, 4px grid, type scale) — commit `b50909e`.
 - Hallmark floor: `overflow-x: clip`, no `transition: all`, focus-visible, reduced-motion — commits `ce1902d` and earlier.
 - How-it-works 3-step section + hallmark floor polish on heads + brand mark in footer — commit `dcc3085`.
+- P5 mobile hero simplification + P6 focus polish — commit `b1ae7f1`.
+- P1 signature card-stack figure in hero (React + framer-motion) — commit `99931ef`. (P8 reduced-motion parity included: static rest pose under prefers-reduced-motion.)
 
 ## Proposed plans (prioritized)
 
