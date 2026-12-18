@@ -811,4 +811,9 @@
   .pinnedCtaCard {
     padding: 40px 28px 32px;
   }
+
+  .footer {
+    padding: 24px 24px 36px 24px;
+    gap: 8px 8px;
+  }
 }
