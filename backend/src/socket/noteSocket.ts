@@ -3,6 +3,7 @@ import { Server, Socket } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import logger from '../utils/logger';
 import { isAccessTokenRevoked, AccessTokenPayload } from '../services/authService';
+import { getAllowedOrigins } from '../config/cors';
 
 interface AuthenticatedSocket extends Socket {
   userId?: string;
@@ -36,7 +37,7 @@ export async function authenticateSocket(
 export function initSocket(httpServer: HttpServer): Server {
   socketServerInstance = new Server(httpServer, {
     cors: {
-      origin: process.env.CLIENT_URL || 'http://localhost:5173',
+      origin: getAllowedOrigins(),
       credentials: true,
     },
   });

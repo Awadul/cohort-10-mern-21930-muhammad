@@ -6,12 +6,13 @@ import errorHandler from './middleware/errorHandler';
 import authRoutes from './routes/authRoutes';
 import userRoutes from './routes/userRoutes';
 import noteRoutes from './routes/noteRoutes';
+import { getAllowedOrigins } from './config/cors';
 
 const app: Application = express();
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: getAllowedOrigins(),
     credentials: true,
   })
 );

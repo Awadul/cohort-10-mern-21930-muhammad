@@ -7,7 +7,9 @@ import logger from './utils/logger';
 import connectDB from './config/db';
 import { initSocket } from './socket/noteSocket';
 
-const PORT = parseInt(process.env.PORT || '3000', 10);
+const configuredPort = parseInt(process.env.PORT || '3000', 10);
+// PORT=0 asks the OS for a random port, but the frontend expects port 3000.
+const PORT = configuredPort > 0 ? configuredPort : 3000;
 
 async function startServer(): Promise<void> {
   try {
