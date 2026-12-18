@@ -9,6 +9,7 @@ Scope: `frontend/src/pages/LandingPage.tsx`, `LandingPage.module.css`, `frontend
 - P5 mobile hero simplification + P6 focus polish — commit `b1ae7f1`.
 - P1 signature card-stack figure in hero (React + framer-motion) — commit `99931ef`. (P8 reduced-motion parity included: static rest pose under prefers-reduced-motion.)
 - P2 scene-hero layout (mint card + dock rise from bottom edge; image pending generation) — commit `d72744b`.
+- P10 performance: code-split Board/Progress/Commands visuals via React.lazy — commit `48d2826`. (Scratchpad kept eager to keep LandingPage test passing.)
 
 ## Proposed plans (prioritized)
 
