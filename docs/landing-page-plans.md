@@ -8,6 +8,7 @@ Scope: `frontend/src/pages/LandingPage.tsx`, `LandingPage.module.css`, `frontend
 - How-it-works 3-step section + hallmark floor polish on heads + brand mark in footer — commit `dcc3085`.
 - P5 mobile hero simplification + P6 focus polish — commit `b1ae7f1`.
 - P1 signature card-stack figure in hero (React + framer-motion) — commit `99931ef`. (P8 reduced-motion parity included: static rest pose under prefers-reduced-motion.)
+- P2 scene-hero layout (mint card + dock rise from bottom edge; image pending generation) — commit `d72744b`.
 
 ## Proposed plans (prioritized)
 
