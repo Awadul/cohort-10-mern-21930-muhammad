@@ -69,6 +69,12 @@
   min-height: calc(100svh - 64px);
   z-index: 2;
   overflow: visible;
+  --hero-scene-image: linear-gradient(
+      to bottom,
+      rgba(250, 250, 250, 0.78),
+      rgba(250, 250, 250, 0.55)
+    ),
+    url('/hero-scene.jpg');
   background-image: var(--hero-scene-image, none);
   background-size: cover;
   background-position: center bottom;
@@ -809,7 +815,10 @@
   .mintCard { padding: 16px; }
   .deskStage { gap: 12px; }
 
-  .heroTrack { min-height: auto; }
+  .heroTrack {
+    min-height: auto;
+    background-image: none;
+  }
   .heroSticky {
     position: static;
     min-height: auto;
