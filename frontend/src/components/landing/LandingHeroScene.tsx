@@ -35,17 +35,12 @@ function buildStars(): Star[] {
 const STARS = buildStars();
 
 /**
- * Night-sky hero backdrop. Patterns follow 21st.dev "Aurora Hero"
- * (masked grid, drifting light, film grain) and "Starry Sky Background"
- * (seeded stars, twinkling, rare shooting stars).
+ * Quiet night-sky hero backdrop. Seeded stars and rare shooting stars
+ * follow the 21st.dev "Starry Sky Background" pattern.
  */
 export default function LandingHeroScene() {
   return (
     <div className={styles.heroScene} aria-hidden="true">
-      <div className={styles.heroGrid} />
-      <div className={`${styles.heroAurora} ${styles.heroAuroraOne}`} />
-      <div className={`${styles.heroAurora} ${styles.heroAuroraTwo}`} />
-      <div className={`${styles.heroAurora} ${styles.heroAuroraThree}`} />
       <div className={styles.heroStars}>
         {STARS.map((star, i) => (
           <span
@@ -65,7 +60,6 @@ export default function LandingHeroScene() {
       </div>
       <span className={`${styles.heroMeteor} ${styles.heroMeteorOne}`} />
       <span className={`${styles.heroMeteor} ${styles.heroMeteorTwo}`} />
-      <div className={styles.heroGrain} />
     </div>
   );
 }

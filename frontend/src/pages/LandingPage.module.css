@@ -66,15 +66,13 @@
 
 .heroTrack {
   position: relative;
-  min-height: calc(100svh - 64px);
+  min-height: 100svh;
   z-index: 2;
   overflow: visible;
   background-color: #071226;
   background-image:
-    radial-gradient(ellipse 70% 60% at 78% 38%, rgba(14, 165, 233, 0.22), transparent 68%),
-    radial-gradient(ellipse 55% 50% at 12% 82%, rgba(59, 130, 246, 0.18), transparent 70%),
-    radial-gradient(ellipse 40% 38% at 94% 10%, rgba(249, 115, 22, 0.1), transparent 70%),
-    linear-gradient(180deg, #071226 0%, #0a1b36 52%, #0d2345 100%);
+    radial-gradient(120% 42% at 50% 108%, rgba(14, 165, 233, 0.16), transparent 70%),
+    linear-gradient(180deg, #060f20 0%, #08162b 50%, #0b1f3b 100%);
 }
 
 .heroTrack::after {
@@ -95,10 +93,10 @@
 }
 
 .heroSticky {
-  min-height: calc(100svh - 64px);
+  min-height: 100svh;
   display: flex;
   align-items: center;
-  padding: 40px 24px 64px;
+  padding: 104px 24px 64px;
   overflow: visible;
   position: relative;
   z-index: 2;
@@ -521,8 +519,8 @@
   max-height: 54svh;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 20px;
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   padding: 28px;
   display: flex;
   flex-direction: column;
@@ -592,8 +590,8 @@
 .commandsPreview {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 20px;
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -670,6 +668,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
+  transform: rotate(-1.5deg);
 }
 
 .pinnedCtaPin {
@@ -682,18 +681,6 @@
   background-color: var(--pin-red);
   border: 2px solid var(--border-dark);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-}
-
-.pinnedCtaTape {
-  position: absolute;
-  top: -8px;
-  right: 60px;
-  width: 48px;
-  height: 16px;
-  background-color: rgba(24, 24, 27, 0.06);
-  border: 1px solid rgba(24, 24, 27, 0.14);
-  border-radius: 2px;
-  transform: rotate(2deg);
 }
 
 .pinnedCtaHeading {
@@ -715,16 +702,6 @@
   text-wrap: pretty;
   max-width: 46ch;
   margin: 0;
-}
-
-.pinnedCtaMeta {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-subtle);
-  margin-top: 4px;
 }
 
 .pronounceInline {
@@ -767,19 +744,18 @@
 .howItWorksGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 8px;
+  gap: 32px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .howItWorksStep {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 24px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 2px solid var(--border-dark);
 }
 
 .howItWorksNumber {
@@ -788,12 +764,6 @@
   font-weight: 700;
   color: var(--text-subtle);
   font-variant-numeric: tabular-nums;
-}
-
-.howItWorksIcon {
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
 }
 
 .howItWorksTitle {
@@ -836,7 +806,7 @@
   .heroSticky {
     position: static;
     min-height: auto;
-    padding: 36px 20px;
+    padding: 96px 20px 36px;
   }
   .heroInner {
     grid-template-columns: 1fr;
@@ -947,102 +917,13 @@
   text-align: right;
 }
 
-/* ── Navy night hero scene (after 21st.dev Aurora Hero + Starry Sky) ── */
+/* ── Navy night hero scene (after 21st.dev Starry Sky Background) ── */
 .heroScene {
   position: absolute;
   inset: 0;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-}
-
-.heroGrid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.1) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.1) 1px, transparent 1px);
-  background-size: 56px 56px;
-  -webkit-mask-image: radial-gradient(ellipse 78% 72% at 62% 42%, #000 15%, transparent 78%);
-  mask-image: radial-gradient(ellipse 78% 72% at 62% 42%, #000 15%, transparent 78%);
-}
-
-.heroAurora {
-  position: absolute;
-  border-radius: 50%;
-  opacity: 0.55;
-  will-change: transform;
-}
-
-.heroAuroraOne {
-  width: 620px;
-  height: 620px;
-  right: -120px;
-  top: -80px;
-  background: radial-gradient(
-    circle at 45% 45%,
-    rgba(56, 189, 248, 0.5) 0%,
-    rgba(14, 165, 233, 0.22) 38%,
-    transparent 70%
-  );
-  animation: heroDriftOne 26s ease-in-out infinite alternate;
-}
-
-.heroAuroraTwo {
-  width: 560px;
-  height: 560px;
-  left: -140px;
-  bottom: -160px;
-  background: radial-gradient(
-    circle at 50% 50%,
-    rgba(59, 130, 246, 0.42) 0%,
-    rgba(37, 99, 235, 0.2) 40%,
-    transparent 72%
-  );
-  animation: heroDriftTwo 32s ease-in-out infinite alternate;
-}
-
-.heroAuroraThree {
-  width: 420px;
-  height: 420px;
-  right: 12%;
-  bottom: -140px;
-  background: radial-gradient(
-    circle at 50% 50%,
-    rgba(249, 115, 22, 0.24) 0%,
-    rgba(249, 115, 22, 0.1) 40%,
-    transparent 72%
-  );
-  animation: heroDriftThree 24s ease-in-out infinite alternate;
-}
-
-@keyframes heroDriftOne {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(-60px, 40px, 0) scale(1.12);
-  }
-}
-
-@keyframes heroDriftTwo {
-  from {
-    transform: translate3d(0, 0, 0) scale(1.05);
-  }
-  to {
-    transform: translate3d(70px, -50px, 0) scale(0.95);
-  }
-}
-
-@keyframes heroDriftThree {
-  from {
-    transform: translate3d(0, 0, 0) scale(0.95);
-    opacity: 0.5;
-  }
-  to {
-    transform: translate3d(-40px, -30px, 0) scale(1.1);
-    opacity: 0.75;
-  }
 }
 
 .heroStars {
@@ -1116,15 +997,6 @@
   }
 }
 
-.heroGrain {
-  position: absolute;
-  inset: 0;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-  background-size: 140px 140px;
-}
-
 /* Light content on the navy hero */
 .heroTrack .heroTitle {
   color: #f8fafc;
@@ -1185,7 +1057,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .heroAurora,
   .heroStarTwinkle {
     animation: none;
   }

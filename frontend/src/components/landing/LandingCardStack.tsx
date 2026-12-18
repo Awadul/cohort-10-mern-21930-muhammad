@@ -55,7 +55,7 @@ export default function LandingCardStack() {
     ? 'rest'
     : active === null
       ? 'rest'
-      : `card ${active + 1} · ${CARDS[active].label}`;
+      : `card ${active + 1}: ${CARDS[active].label}`;
 
   return (
     <div className={styles.heroFigure} role="group" aria-label="Sample board cards">

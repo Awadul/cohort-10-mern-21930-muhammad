@@ -83,7 +83,7 @@ export function ProgressVisual() {
       <div className={styles.progressPreviewCard}>
         <div className={styles.boardPreviewHeader}>
           <span>Plan Growth</span>
-          <span className={styles.plansSummaryTag}>1 Done · 2 Active</span>
+          <span className={styles.plansSummaryTag}>1 Done, 2 Active</span>
         </div>
         <div className={styles.miniRingRow}>
           <svg width="68" height="68" viewBox="0 0 68 68">
