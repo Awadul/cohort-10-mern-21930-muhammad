@@ -39,17 +39,6 @@
   color: var(--text-dark);
 }
 
-.countdownBadge {
-  font-size: 0.8rem;
-  font-family: var(--font-family-mono);
-  font-weight: 700;
-  padding: 2px 6px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-dark);
-  border-radius: var(--radius-xs);
-  margin-left: 6px;
-}
-
 .undoBtn {
   display: flex;
   align-items: center;

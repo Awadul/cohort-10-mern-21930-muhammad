@@ -251,6 +251,19 @@
   width: 100%;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .actions .iconButton {
+    opacity: 0;
+    transition: opacity 140ms ease, transform 120ms var(--ease-tactile), background-color 120ms ease, border-color 120ms ease;
+  }
+
+  .card:hover .actions .iconButton,
+  .card:focus-within .actions .iconButton,
+  .cardMenuOpen .actions .iconButton {
+    opacity: 1;
+  }
+}
+
 @media (pointer: coarse), (max-width: 768px) {
   .iconButton {
     min-width: 44px;

@@ -121,19 +121,6 @@ export default function ExportImportActions({
   return (
     <div className={styles.actionsWrapper}>
       <div className={styles.actionsGroup}>
-        {onToggleSelectionMode && !isBoardView && (
-          <button
-            type="button"
-            className={`${styles.secondaryBtn} ${isSelectionMode ? styles.secondaryBtnActive : ''}`}
-            onClick={onToggleSelectionMode}
-            aria-pressed={isSelectionMode}
-            title="Select multiple notes"
-          >
-            <CheckSquare size={14} />
-            <span>{isSelectionMode ? 'Done' : 'Select'}</span>
-          </button>
-        )}
-
         <div className={styles.exportMenuContainer} ref={menuRef} onKeyDown={handleMenuKeyDown}>
           <button
             ref={triggerRef}
@@ -150,6 +137,21 @@ export default function ExportImportActions({
 
           {isMenuOpen && (
             <div className={styles.exportPopover} role="menu" aria-label="Workspace actions">
+              {onToggleSelectionMode && !isBoardView && (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={styles.exportMenuItem}
+                    onClick={() => { setMenuOpen(false); onToggleSelectionMode(); }}
+                  >
+                    <CheckSquare size={14} />
+                    <span>{isSelectionMode ? 'Done selecting' : 'Select notes'}</span>
+                  </button>
+                  <div className={styles.menuDivider} />
+                </>
+              )}
+
               {onOpenCommandPalette && (
                 <>
                   <button

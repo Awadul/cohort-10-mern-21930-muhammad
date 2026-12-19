@@ -104,6 +104,12 @@ export default function DashboardPage() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!statusNotice || statusNotice.isError) return;
+    const timer = window.setTimeout(() => setStatusNotice(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [statusNotice]);
+
   const openCommandPalette = useCallback(() => {
     commandPaletteRef.current?.openSynchronously();
   }, []);
@@ -390,6 +396,17 @@ export default function DashboardPage() {
       ? 'Pinned Notes'
       : 'All Notes';
 
+  const showOfflineNotice = Boolean(isOffline || (pendingOfflineCount ?? 0) > 0);
+  const primaryNotice = errorMessage
+    ? 'error'
+    : statusNotice?.isError
+      ? 'status-error'
+      : showOfflineNotice
+        ? 'offline'
+        : statusNotice
+          ? 'status'
+          : null;
+
   const handleDashboardQuickCreate = async (payload: NoteInput) => {
     await createNote(payload);
     if (viewMode === 'board' && !payload.status) {
@@ -419,23 +436,26 @@ export default function DashboardPage() {
       <div className={styles.container}>
         <div className={styles.pageHeadingRow}>
           <h1 className={styles.pageHeading}>{pageHeadingText}</h1>
+          <BentoStatsBar
+            totalNotes={activeNotes.length} pinnedCount={pinnedCount} totalTags={safeTags.length}
+            activeFilter={filterMode === 'pinned' ? 'pinned' : 'all'}
+            onOpenCommandPalette={openCommandPalette}
+            onFilterAll={() => handleSelectFolder('')}
+            onFilterPinned={() => setFilterMode((prev) => (prev === 'pinned' ? 'all' : 'pinned'))}
+          />
         </div>
 
-        {(isOffline || (pendingOfflineCount ?? 0) > 0) && (
-          <div className={styles.syncNoticeBar} role="status">
-            <span>
-              {(pendingOfflineCount ?? 0) > 0
-                ? `Saved on this device (${pendingOfflineCount} waiting to sync)`
-                : 'Offline — new captures are saved on this device'}
-            </span>
+        {primaryNotice === 'error' && (
+          <div className={styles.errorBanner} role="alert">
+            <span>{errorMessage}</span>
+            <button type="button" className={styles.retryBtn} onClick={() => fetchNotes()}>
+              Retry
+            </button>
           </div>
         )}
 
-        {statusNotice && (
-          <div
-            className={statusNotice.isError ? styles.errorBanner : styles.syncNoticeBar}
-            role={statusNotice.isError ? 'alert' : 'status'}
-          >
+        {primaryNotice === 'status-error' && statusNotice && (
+          <div className={styles.errorBanner} role="alert">
             <span>{statusNotice.text}</span>
             <div className={styles.selectionBarActions}>
               {statusNotice.actionLabel && statusNotice.onAction && (
@@ -449,7 +469,41 @@ export default function DashboardPage() {
               )}
               <button
                 type="button"
-                className={statusNotice.isError ? styles.retryBtn : styles.syncDismissBtn}
+                className={styles.retryBtn}
+                onClick={() => setStatusNotice(null)}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
+        {primaryNotice === 'offline' && (
+          <div className={styles.syncNoticeBar} role="status">
+            <span>
+              {(pendingOfflineCount ?? 0) > 0
+                ? `Saved on this device (${pendingOfflineCount} waiting to sync)`
+                : 'Offline — new captures are saved on this device'}
+            </span>
+          </div>
+        )}
+
+        {primaryNotice === 'status' && statusNotice && (
+          <div className={styles.syncNoticeBar} role="status">
+            <span>{statusNotice.text}</span>
+            <div className={styles.selectionBarActions}>
+              {statusNotice.actionLabel && statusNotice.onAction && (
+                <button
+                  type="button"
+                  className={styles.syncDismissBtn}
+                  onClick={() => { statusNotice.onAction?.(); setStatusNotice(null); }}
+                >
+                  {statusNotice.actionLabel}
+                </button>
+              )}
+              <button
+                type="button"
+                className={styles.syncDismissBtn}
                 onClick={() => setStatusNotice(null)}
               >
                 Dismiss
@@ -567,23 +621,6 @@ export default function DashboardPage() {
                 Clear
               </button>
             </div>
-          </div>
-        )}
-
-        <BentoStatsBar
-          totalNotes={activeNotes.length} pinnedCount={pinnedCount} totalTags={safeTags.length}
-          activeFilter={filterMode === 'pinned' ? 'pinned' : 'all'}
-          onOpenCommandPalette={openCommandPalette}
-          onFilterAll={() => handleSelectFolder('')}
-          onFilterPinned={() => setFilterMode((prev) => (prev === 'pinned' ? 'all' : 'pinned'))}
-        />
-
-        {errorMessage && (
-          <div className={styles.errorBanner} role="alert">
-            <span>{errorMessage}</span>
-            <button type="button" className={styles.retryBtn} onClick={() => fetchNotes()}>
-              Retry
-            </button>
           </div>
         )}
 

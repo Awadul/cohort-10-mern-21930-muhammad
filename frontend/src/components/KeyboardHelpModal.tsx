@@ -20,7 +20,7 @@ const SHORTCUT_GROUPS = [
   {
     title: 'Note Actions',
     rows: [
-      { label: 'Quick add note', keys: ['Q'] },
+      { label: 'Quick add note', keys: ['Q', 'T'] },
       { label: 'Create new note', keys: ['N'] },
       { label: 'Toggle pin on focused note', keys: ['P'] },
       { label: 'Delete or undo', keys: ['D', 'Z'] },

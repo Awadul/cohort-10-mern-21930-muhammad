@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RotateCcw, X } from 'lucide-react';
 import styles from './UndoToast.module.css';
 
@@ -15,35 +15,43 @@ export default function UndoToast({
   verb = 'Deleted',
   onUndo,
   onDismiss,
-  durationMs = 5000,
+  durationMs = 10000,
 }: UndoToastProps) {
-  const [secondsRemaining, setSecondsRemaining] = useState(Math.round(durationMs / 1000));
+  const [isPaused, setIsPaused] = useState(false);
+  const remainingRef = useRef(durationMs);
+  const startedAtRef = useRef(0);
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setSecondsRemaining((previous) => {
-        if (previous <= 1) {
-          clearInterval(timer);
-          return 0;
-        }
-        return previous - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    if (secondsRemaining === 0) {
-      onDismiss();
-    }
-  }, [secondsRemaining, onDismiss]);
+    if (isPaused) return;
+    startedAtRef.current = Date.now();
+    const timer = window.setTimeout(() => {
+      remainingRef.current = 0;
+      onDismissRef.current();
+    }, remainingRef.current);
+    return () => {
+      window.clearTimeout(timer);
+      remainingRef.current = Math.max(0, remainingRef.current - (Date.now() - startedAtRef.current));
+    };
+  }, [isPaused]);
 
   return (
-    <div className={styles.toastContainer} role="alert">
+    <div
+      className={styles.toastContainer}
+      aria-live="polite"
+      aria-atomic="true"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setIsPaused(false);
+        }
+      }}
+    >
       <span className={styles.message}>
         {verb} <strong>{noteTitle || 'Untitled'}</strong>
-        <span className={styles.countdownBadge}>{secondsRemaining}s</span>
       </span>
       <button
         type="button"

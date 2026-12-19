@@ -10,7 +10,7 @@ describe('UndoToast Component', () => {
     jest.useRealTimers();
   });
 
-  it('renders note title and countdown badge', () => {
+  it('renders note title without a countdown badge', () => {
     render(
       <UndoToast
         noteTitle="Meeting Prep"
@@ -21,7 +21,21 @@ describe('UndoToast Component', () => {
     );
 
     expect(screen.getByText('Meeting Prep')).toBeInTheDocument();
-    expect(screen.getByText('5s')).toBeInTheDocument();
+    expect(screen.queryByText('5s')).not.toBeInTheDocument();
+  });
+
+  it('announces politely instead of as an alert', () => {
+    render(
+      <UndoToast
+        noteTitle="Meeting Prep"
+        onUndo={jest.fn()}
+        onDismiss={jest.fn()}
+      />
+    );
+
+    const message = screen.getByText('Meeting Prep').closest('[aria-live]');
+    expect(message).toHaveAttribute('aria-live', 'polite');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('calls onUndo when Undo button is clicked', () => {
@@ -52,7 +66,7 @@ describe('UndoToast Component', () => {
     expect(handleDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it('automatically triggers onDismiss when countdown expires', () => {
+  it('automatically triggers onDismiss when the timer expires', () => {
     const handleDismiss = jest.fn();
     render(
       <UndoToast
@@ -67,6 +81,31 @@ describe('UndoToast Component', () => {
       jest.advanceTimersByTime(3100);
     });
 
+    expect(handleDismiss).toHaveBeenCalled();
+  });
+
+  it('pauses the timer while the pointer is on the toast', () => {
+    const handleDismiss = jest.fn();
+    render(
+      <UndoToast
+        noteTitle="Paused Note"
+        onUndo={jest.fn()}
+        onDismiss={handleDismiss}
+        durationMs={3000}
+      />
+    );
+
+    const toast = screen.getByText('Paused Note').closest('[aria-live]') as HTMLElement;
+    fireEvent.mouseEnter(toast);
+    act(() => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(handleDismiss).not.toHaveBeenCalled();
+
+    fireEvent.mouseLeave(toast);
+    act(() => {
+      jest.advanceTimersByTime(3100);
+    });
     expect(handleDismiss).toHaveBeenCalled();
   });
 });
