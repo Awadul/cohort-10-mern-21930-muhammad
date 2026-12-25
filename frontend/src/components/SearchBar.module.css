@@ -51,6 +51,13 @@
   border-color: var(--border-dark);
 }
 
+@media (max-width: 640px) {
+  .searchContainer {
+    max-width: none;
+    flex: 1 1 100%;
+  }
+}
+
 @media (max-width: 768px) {
   .searchInput {
     min-height: 44px;

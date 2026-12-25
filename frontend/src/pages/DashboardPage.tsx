@@ -8,7 +8,7 @@ import NoteCard from '../components/NoteCard';
 import NoteEditor from '../components/NoteEditor';
 import ExportImportActions from '../components/ExportImportActions';
 import NotesEmptyState from '../components/NotesEmptyState';
-import BentoStatsBar from '../components/BentoStatsBar';
+import DashboardStats from '../components/DashboardStats';
 import CommandPalette, { type CommandPaletteHandle } from '../components/CommandPalette';
 import type { QuickAddBarHandle } from '../components/QuickAddBar';
 import UndoToast from '../components/UndoToast';
@@ -482,7 +482,7 @@ export default function DashboardPage() {
       <div className={styles.container}>
         <div className={styles.pageHeadingRow}>
           <h1 className={styles.pageHeading}>{pageHeadingText}</h1>
-          {isFocusMode ? (
+          {isFocusMode && (
             <button
               ref={exitFocusBtnRef}
               type="button"
@@ -492,16 +492,19 @@ export default function DashboardPage() {
               <Minimize2 size={14} aria-hidden="true" />
               <span>Exit focus mode</span>
             </button>
-          ) : (
-            <BentoStatsBar
-              totalNotes={activeNotes.length} pinnedCount={pinnedCount} totalTags={safeTags.length}
-              activeFilter={filterMode === 'pinned' ? 'pinned' : 'all'}
-              onOpenCommandPalette={openCommandPalette}
-              onFilterAll={() => handleSelectFolder('')}
-              onFilterPinned={() => setFilterMode((prev) => (prev === 'pinned' ? 'all' : 'pinned'))}
-            />
           )}
         </div>
+
+        {!isFocusMode && (
+          <DashboardStats
+            totalNotes={activeNotes.length}
+            pinnedCount={pinnedCount}
+            totalTags={safeTags.length}
+            activeFilter={filterMode === 'pinned' ? 'pinned' : 'all'}
+            onFilterAll={() => handleSelectFolder('')}
+            onFilterPinned={() => setFilterMode((prev) => (prev === 'pinned' ? 'all' : 'pinned'))}
+          />
+        )}
 
         {primaryNotice === 'error' && (
           <div className={styles.errorBanner} role="alert">

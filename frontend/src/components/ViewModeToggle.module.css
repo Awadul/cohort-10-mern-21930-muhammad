@@ -64,3 +64,15 @@
     min-height: 44px;
   }
 }
+
+@media (max-width: 640px) {
+  .toggleContainer {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .toggleBtn {
+    padding: 6px 8px;
+    min-width: 0;
+  }
+}
