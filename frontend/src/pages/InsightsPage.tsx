@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Layout from '../components/Layout';
-import ActivityBarChart from '../components/ActivityBarChart';
+import ActivityChart from '../components/ActivityChart';
 import PlanProgressRing from '../components/PlanProgressRing';
 import RecentUpdatesList from '../components/RecentUpdatesList';
 import { useNotes } from '../hooks/useNotes';
@@ -26,27 +26,6 @@ export default function InsightsPage() {
             <h1 className={styles.pageTitle}>Your Progress</h1>
             <p className={styles.pageSubtitle}>{lastUpdated.encouragement}</p>
           </div>
-
-          <div className={styles.durationToggle} role="radiogroup" aria-label="Timeframe">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={days === 7}
-              className={`${styles.durationBtn} ${days === 7 ? styles.durationBtnActive : ''}`}
-              onClick={() => setDays(7)}
-            >
-              7 days
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={days === 30}
-              className={`${styles.durationBtn} ${days === 30 ? styles.durationBtnActive : ''}`}
-              onClick={() => setDays(30)}
-            >
-              30 days
-            </button>
-          </div>
         </div>
 
         {errorMessage && (
@@ -68,13 +47,16 @@ export default function InsightsPage() {
             </button>
           </div>
         ) : (
-          <>
-            <div className={styles.chartsGrid}>
-              <ActivityBarChart series={activity.series} days={days} activeDays={activity.activeDays} />
-              <PlanProgressRing breakdown={breakdown} />
-            </div>
+          <div className={styles.chartsGrid}>
+            <ActivityChart
+              series={activity.series}
+              days={days}
+              activeDays={activity.activeDays}
+              onChangeDays={setDays}
+            />
+            <PlanProgressRing breakdown={breakdown} />
             <RecentUpdatesList notes={safeNotes} onOpenDashboard={() => navigate('/dashboard')} />
-          </>
+          </div>
         )}
       </div>
     </Layout>

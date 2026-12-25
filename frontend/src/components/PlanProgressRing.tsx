@@ -27,7 +27,7 @@ export default function PlanProgressRing({ breakdown }: PlanProgressRingProps) {
 
       <div className={styles.ringLayout}>
         <svg width="132" height="132" viewBox="0 0 132 132" role="img" aria-label={`Plan completion ${completionRate}%`}>
-          <circle cx="66" cy="66" r={radius} fill="none" stroke="var(--bg-muted)" strokeWidth="12" />
+          <circle cx="66" cy="66" r={radius} fill="none" stroke="rgba(250, 250, 250, 0.14)" strokeWidth="12" />
           {inProgressDash > 0 && (
             <circle
               cx="66"
