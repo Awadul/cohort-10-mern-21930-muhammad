@@ -22,6 +22,39 @@
   margin: 0;
 }
 
+.exitFocusBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.exitFocusBtn:hover {
+  background-color: var(--bg-subtle);
+  color: var(--text-main);
+}
+
+.exitFocusBtn:focus-visible {
+  outline: 2px solid var(--border-dark);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .exitFocusBtn {
+    min-height: 44px;
+  }
+}
+
 .syncNoticeBar {
   display: flex;
   align-items: center;

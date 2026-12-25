@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, useMemo, type ChangeEvent, type KeyboardEvent } from 'react';
-import { MoreHorizontal, Upload, Check, CheckSquare, FileJson, FileText, Terminal } from 'lucide-react';
+import { MoreHorizontal, Upload, Check, CheckSquare, FileJson, FileText, Terminal, Maximize2, Minimize2 } from 'lucide-react';
 import type { ExportFormat, ExportScope } from '../utils/noteExport';
 import styles from '../pages/DashboardPage.module.css';
 
@@ -16,6 +16,8 @@ export interface ExportImportActionsProps {
   onToggleSelectionMode?: () => void;
   isMenuOpen?: boolean;
   onMenuOpenChange?: (open: boolean) => void;
+  isFocusMode?: boolean;
+  onToggleFocusMode?: () => void;
 }
 
 export default function ExportImportActions({
@@ -31,6 +33,8 @@ export default function ExportImportActions({
   onToggleSelectionMode,
   isMenuOpen: controlledOpen,
   onMenuOpenChange,
+  isFocusMode = false,
+  onToggleFocusMode,
 }: ExportImportActionsProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -137,6 +141,21 @@ export default function ExportImportActions({
 
           {isMenuOpen && (
             <div className={styles.exportPopover} role="menu" aria-label="Workspace actions">
+              {onToggleFocusMode && (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={styles.exportMenuItem}
+                    onClick={() => { setMenuOpen(false); onToggleFocusMode(); }}
+                  >
+                    {isFocusMode ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                    <span>{isFocusMode ? 'Exit focus mode' : 'Focus mode'}</span>
+                  </button>
+                  <div className={styles.menuDivider} />
+                </>
+              )}
+
               {onToggleSelectionMode && !isBoardView && (
                 <>
                   <button

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback, type ChangeEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { Pin, Plus, Archive, Trash2 } from 'lucide-react';
+import { Pin, Plus, Archive, Trash2, Minimize2 } from 'lucide-react';
 import Layout from '../components/Layout';
 import SearchBar from '../components/SearchBar';
 import NoteCard from '../components/NoteCard';
@@ -34,6 +34,8 @@ import {
 import { hasOpenModalOrPalette } from '../utils/shortcutPreferences';
 import type { Note, NoteInput, NoteStatus } from '../types';
 import styles from './DashboardPage.module.css';
+
+const FOCUS_MODE_STORAGE_KEY = 'notes_focus_mode';
 
 export default function DashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -74,9 +76,51 @@ export default function DashboardPage() {
       return 'grid';
     }
   });
+  const [isFocusMode, setIsFocusMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(FOCUS_MODE_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const searchInputRef = useRef<HTMLInputElement>(null);
   const quickAddRef = useRef<QuickAddBarHandle>(null);
   const commandPaletteRef = useRef<CommandPaletteHandle>(null);
+  const exitFocusBtnRef = useRef<HTMLButtonElement>(null);
+  const wasFocusModeRef = useRef(isFocusMode);
+
+  const applyFocusMode = useCallback((next: boolean) => {
+    setIsFocusMode(next);
+    try {
+      localStorage.setItem(FOCUS_MODE_STORAGE_KEY, String(next));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const toggleFocusMode = useCallback(() => {
+    applyFocusMode(!isFocusMode);
+  }, [applyFocusMode, isFocusMode]);
+
+  useEffect(() => {
+    if (isFocusMode && !wasFocusModeRef.current) {
+      exitFocusBtnRef.current?.focus();
+    }
+    wasFocusModeRef.current = isFocusMode;
+  }, [isFocusMode]);
+
+  useEffect(() => {
+    if (!isFocusMode) return;
+    const handleEscapeFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (isEditorOpen || isHelpOpen || isMobileFolderModalOpen || isSelectionMode || isExportMenuOpen) return;
+      if (hasOpenModalOrPalette() || document.querySelector('[role="menu"]')) return;
+      event.preventDefault();
+      applyFocusMode(false);
+    };
+    window.addEventListener('keydown', handleEscapeFocus);
+    return () => window.removeEventListener('keydown', handleEscapeFocus);
+  }, [isFocusMode, isEditorOpen, isHelpOpen, isMobileFolderModalOpen, isSelectionMode, isExportMenuOpen, applyFocusMode]);
 
   useEffect(() => {
     try {
@@ -428,6 +472,8 @@ export default function DashboardPage() {
       onSelectFolder={handleSelectFolder}
       onOpenHelp={() => setIsHelpOpen(true)}
       hasCustomPalette
+      isFocusMode={isFocusMode}
+      onToggleFocusMode={toggleFocusMode}
       onAddFolder={(tag) => {
         const created = addCustomFolder(tag);
         if (created) handleSelectFolder(created);
@@ -436,13 +482,25 @@ export default function DashboardPage() {
       <div className={styles.container}>
         <div className={styles.pageHeadingRow}>
           <h1 className={styles.pageHeading}>{pageHeadingText}</h1>
-          <BentoStatsBar
-            totalNotes={activeNotes.length} pinnedCount={pinnedCount} totalTags={safeTags.length}
-            activeFilter={filterMode === 'pinned' ? 'pinned' : 'all'}
-            onOpenCommandPalette={openCommandPalette}
-            onFilterAll={() => handleSelectFolder('')}
-            onFilterPinned={() => setFilterMode((prev) => (prev === 'pinned' ? 'all' : 'pinned'))}
-          />
+          {isFocusMode ? (
+            <button
+              ref={exitFocusBtnRef}
+              type="button"
+              className={styles.exitFocusBtn}
+              onClick={() => applyFocusMode(false)}
+            >
+              <Minimize2 size={14} aria-hidden="true" />
+              <span>Exit focus mode</span>
+            </button>
+          ) : (
+            <BentoStatsBar
+              totalNotes={activeNotes.length} pinnedCount={pinnedCount} totalTags={safeTags.length}
+              activeFilter={filterMode === 'pinned' ? 'pinned' : 'all'}
+              onOpenCommandPalette={openCommandPalette}
+              onFilterAll={() => handleSelectFolder('')}
+              onFilterPinned={() => setFilterMode((prev) => (prev === 'pinned' ? 'all' : 'pinned'))}
+            />
+          )}
         </div>
 
         {primaryNotice === 'error' && (
@@ -537,6 +595,8 @@ export default function DashboardPage() {
             isBoardView={viewMode === 'board'}
             isMenuOpen={isExportMenuOpen}
             onMenuOpenChange={setIsExportMenuOpen}
+            isFocusMode={isFocusMode}
+            onToggleFocusMode={toggleFocusMode}
             onToggleSelectionMode={() => {
               if (isSelectionMode) resetSelection();
               else setIsSelectionMode(true);
@@ -544,6 +604,7 @@ export default function DashboardPage() {
           />
         </div>
 
+        {!isFocusMode && (
         <div className={styles.mobileFolderStrip} role="region" aria-label="Folders">
           <button
             type="button"
@@ -573,6 +634,7 @@ export default function DashboardPage() {
             <Plus size={13} /> Folder
           </button>
         </div>
+        )}
 
         {isSelectionMode && selectedNoteIds.length > 0 && (
           <div className={styles.selectionBar}>

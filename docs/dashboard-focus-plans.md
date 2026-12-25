@@ -66,7 +66,7 @@ Main problems:
 
 ## Plan
 
-Status: **P1, P3, P4, P6, P8, P9 done. P2 and P7 needed no change (already true in the code). P5 (Focus mode) is not started: the user asked to wait. P10 needs user time.** Order is priority order.
+Status: **P1, P3, P4, P5, P6, P8, P9 done. P2 and P7 needed no change (already true in the code). P10 needs user time.** Order is priority order.
 
 ### P1 — One compact top area before the notes (done)
 **What:** Put the page title and the quiet stats on one line. Move Select into the More actions menu as "Select notes". Keep Search and ViewModeToggle in the main row. On phones, keep the folder strip. Keep the first note within one screen at 390px and 1280px.
@@ -93,11 +93,13 @@ Status: **P1, P3, P4, P6, P8, P9 done. P2 and P7 needed no change (already true 
 **Why:** WCAG 2.2.1 (time limit with an action must be adjustable or avoidable), 2.2.2 (auto-updating number), COGA *Limit Interruptions* (let the user control timing and extend timeouts).
 **Files:** `UndoToast.tsx`, `UndoToast.module.css`, `UndoToast.test.tsx` (user approved).
 
-### P5 — Focus mode (not started; the user asked to wait)
+### P5 — Focus mode (done)
 **What:** Add a "Focus mode" toggle. When it is on, hide the sidebar, top bar, mobile dock, stats line, and folder strip. Keep the page title, notices, notes, search, and Quick add. Exit with `Escape` or a small visible "Exit focus mode" button with a 2px focus ring. Save the state in `localStorage` as `notes_focus_mode`. Show the toggle in the More menu and in the sidebar.
 **Why:** ISO 9241-110 *Controllability* and *Suitability for individualisation*; COGA *Limit Interruptions* (the user can turn off extra content).
-**Files:** `Layout.tsx`, `Layout.module.css`, `DashboardPage.tsx`, `DashboardPage.module.css`.
+**Files:** `Layout.tsx`, `Layout.module.css`, `DashboardPage.tsx`, `DashboardPage.module.css`, `ExportImportActions.tsx`.
 **Risk:** Focus order must stay correct and `Escape` must not clash with the editor, palette, or selection mode (WCAG 2.4.3, 3.2.1). Check existing Escape handlers first.
+
+**Result:** `DashboardPage` owns the focus state and saves it as `notes_focus_mode`. It passes the state and toggle to `Layout` and the More menu in `ExportImportActions`. The sidebar and top bar hide with CSS, and the mobile dock, stats line, and folder strip do not render. `Escape` exits focus mode only when no editor, palette, menu, folder modal, or selection mode is open. Turning focus mode on moves focus to the "Exit focus mode" button.
 
 ### P6 — Quiet card actions on pointer devices (done)
 **What:** On devices with a fine pointer, show the pin and More buttons at rest only on the focused or hovered card. Always show them on touch and when focused by keyboard. The revealed buttons must stay open while the pointer moves onto them, close with `Escape`, and not be announced late.
@@ -143,7 +145,7 @@ Status: **P1, P3, P4, P6, P8, P9 done. P2 and P7 needed no change (already true 
 
 ## Decision points for the user
 
-1. Focus mode (P5): build it later, or skip it. The user asked to wait.
+1. Focus mode (P5): built. The user asked to build it after the first dashboard review.
 
 ## Dashboard distraction checklist (P9)
 

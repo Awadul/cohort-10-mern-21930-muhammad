@@ -9,6 +9,15 @@
   --sidebar-width: 80px;
 }
 
+.layoutFocus {
+  --sidebar-width: 0px;
+}
+
+.layoutFocus .sidebar,
+.layoutFocus .topbar {
+  display: none;
+}
+
 .sidebar {
   width: calc(var(--sidebar-width) - 12px);
   margin: 12px 0 12px 12px;
@@ -127,6 +136,14 @@
 
 .navItem:active {
   transform: scale(0.98);
+}
+
+.navButton {
+  width: 100%;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
 }
 
 .navItem svg {

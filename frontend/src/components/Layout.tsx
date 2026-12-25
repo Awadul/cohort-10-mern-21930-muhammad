@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   FileText, PenLine, Archive, BarChart3, HelpCircle,
   LogOut, Plus, ChevronsLeft, ChevronsRight, Folder, FolderOpen,
+  Maximize2, Minimize2,
 } from 'lucide-react';
 import MobileNavDock from './MobileNavDock';
 import SidebarFolders from './SidebarFolders';
@@ -41,6 +42,8 @@ export interface LayoutProps {
   onAddFolder?: (tag: string) => void;
   onOpenHelp?: () => void;
   hasCustomPalette?: boolean;
+  isFocusMode?: boolean;
+  onToggleFocusMode?: () => void;
 }
 
 export default function Layout({
@@ -54,6 +57,8 @@ export default function Layout({
   onAddFolder,
   onOpenHelp,
   hasCustomPalette = false,
+  isFocusMode = false,
+  onToggleFocusMode,
 }: LayoutProps) {
   const { user, logout } = useAuth();
   const location = useLocation();
@@ -127,7 +132,7 @@ export default function Layout({
   const headerTitle = selectedFolder ? `#${selectedFolder}` : ROUTE_TITLES[location.pathname] || 'Pinnate';
 
   return (
-    <div className={`${styles.layout} ${isCollapsed ? styles.layoutCollapsed : ''}`}>
+    <div className={`${styles.layout} ${isCollapsed ? styles.layoutCollapsed : ''} ${isFocusMode ? styles.layoutFocus : ''}`}>
       <aside className={`${styles.sidebar} ${isCollapsed ? styles.sidebarCollapsed : ''}`}>
         <div className={styles.sidebarHeader}>
           {!isCollapsed && (
@@ -187,6 +192,20 @@ export default function Layout({
           >
             <Archive size={18} />{!isCollapsed && <span>Archive</span>}
           </Link>
+
+          {onToggleFocusMode && (
+            <button
+              type="button"
+              className={`${styles.navItem} ${styles.navButton}`}
+              onClick={onToggleFocusMode}
+              title={isFocusMode ? 'Exit focus mode' : 'Focus mode'}
+              aria-label={isFocusMode ? 'Exit focus mode' : 'Focus mode'}
+              aria-pressed={isFocusMode}
+            >
+              {isFocusMode ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+              {!isCollapsed && <span>{isFocusMode ? 'Exit focus mode' : 'Focus mode'}</span>}
+            </button>
+          )}
         </nav>
 
         <div className={styles.sidebarFooter}>
@@ -247,7 +266,7 @@ export default function Layout({
         <main className={styles.pageBody}>{children}</main>
       </div>
 
-      <MobileNavDock onQuickAddClick={onNewNoteClick} />
+      {!isFocusMode && <MobileNavDock onQuickAddClick={onNewNoteClick} />}
       <QuickAddBar
         ref={quickAddRef}
         activeTag={selectedFolder}
