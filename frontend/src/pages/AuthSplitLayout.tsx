@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import LoginForm from '../components/auth/LoginForm';
 import SignupForm from '../components/auth/SignupForm';
 import AuthArtPanel from '../components/auth/AuthArtPanel';
+import AuthBackdrop from '../components/auth/AuthBackdrop';
 import {
   DESKTOP_AUTH_CLIP_FRAMES,
   MOBILE_AUTH_CLIP_FRAMES,
@@ -161,6 +162,7 @@ export default function AuthSplitLayout() {
 
   return (
     <div className={styles.page}>
+      <AuthBackdrop />
       <main className={styles.splitStage}>
         <svg className={styles.clipSvgDefs} aria-hidden="true">
           <defs>
@@ -217,7 +219,7 @@ export default function AuthSplitLayout() {
         </motion.section>
 
         <section
-          className={styles.artOverlay}
+          className={`${styles.artOverlay} ${isSignup ? styles.artOverlaySignup : ''}`}
           style={{
             clipPath: `url(#${clipId})`,
             WebkitClipPath: `url(#${clipId})`,

@@ -8,7 +8,7 @@ export interface AuthArtPanelProps {
 
 export default function AuthArtPanel({ isSignup, isPaused }: AuthArtPanelProps) {
   return (
-    <div className={styles.artPanel}>
+    <div className={`${styles.artPanel} ${isSignup ? styles.artPanelSignup : ''}`}>
       <AuthHandDrawnArt isSignup={isSignup} isPaused={isPaused} />
     </div>
   );

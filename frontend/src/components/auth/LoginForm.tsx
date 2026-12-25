@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import PinnateBrand from '../brand/PinnateBrand';
+import PasswordInput from './PasswordInput';
 import { mapAuthError, validateLoginFields, type LoginFieldErrors } from '../../utils/authValidation';
 import styles from '../../pages/AuthSplitLayout.module.css';
 
@@ -45,7 +46,7 @@ export default function LoginForm({
   return (
     <div className={styles.formInner}>
       <Link to="/" className={styles.brand} aria-label="Pinnate home">
-        <PinnateBrand markSize={34} />
+        <PinnateBrand markSize={34} surface="light" />
       </Link>
 
       <h1 ref={headingRef} tabIndex={-1} className={styles.heading}>
@@ -87,17 +88,14 @@ export default function LoginForm({
           <label className={styles.label} htmlFor="login-password">
             Password
           </label>
-          <input
+          <PasswordInput
             id="login-password"
             name="password"
-            type="password"
-            className={`${styles.input} ${errors.password ? styles.inputError : ''}`}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
+            onChange={setPassword}
             autoComplete="current-password"
-            aria-invalid={Boolean(errors.password)}
-            aria-describedby={errors.password ? 'login-password-error' : undefined}
+            hasError={Boolean(errors.password)}
+            describedBy={errors.password ? 'login-password-error' : undefined}
           />
           {errors.password && (
             <span id="login-password-error" className={styles.errorText}>
