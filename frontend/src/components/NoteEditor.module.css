@@ -219,6 +219,10 @@
   background: transparent;
 }
 
+.titleInput::placeholder {
+  color: var(--text-subtle);
+}
+
 .titleInput:focus {
   outline: none;
   border: none;
@@ -251,6 +255,7 @@
   height: 20px;
   border-radius: var(--radius-full);
   border: 2px solid transparent;
+  color: #18181b;
   cursor: pointer;
   transition: transform 140ms var(--ease-tactile), border-color 140ms ease;
 }

@@ -15,7 +15,7 @@
   left: 2px;
   width: calc((100% - 4px) / 3);
   height: calc(100% - 4px);
-  background-color: var(--bg-surface);
+  background-color: var(--bg-muted);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-sm);
   border-radius: 6px;

@@ -66,7 +66,7 @@ export default function AddFolderModal({
   };
 
   return createPortal(
-    <div className={styles.overlay} onClick={onClose} onKeyDown={handleKeyDown}>
+    <div className={`inkWorkspace ${styles.overlay}`} onClick={onClose} onKeyDown={handleKeyDown}>
       <div
         className={styles.modal}
         role="dialog"

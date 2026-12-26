@@ -130,14 +130,16 @@ export default function Layout({
 
   const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'U';
   const headerTitle = selectedFolder ? `#${selectedFolder}` : ROUTE_TITLES[location.pathname] || 'Pinnate';
+  const isDashboardRoute = location.pathname === '/dashboard';
 
   return (
-    <div className={`${styles.layout} ${isCollapsed ? styles.layoutCollapsed : ''} ${isFocusMode ? styles.layoutFocus : ''}`}>
+    <div className={`inkWorkspace ${styles.layout} ${isCollapsed ? styles.layoutCollapsed : ''} ${isFocusMode ? styles.layoutFocus : ''}`}>
+      {isDashboardRoute && <div className={styles.dashboardBackdrop} aria-hidden="true" />}
       <aside className={`${styles.sidebar} ${isCollapsed ? styles.sidebarCollapsed : ''}`}>
         <div className={styles.sidebarHeader}>
           {!isCollapsed && (
             <Link to="/dashboard" className={styles.brandGroup} aria-label="Pinnate workspace">
-              <PinnateBrand markSize={32} />
+              <PinnateBrand markSize={32} surface="light" />
             </Link>
           )}
           <button

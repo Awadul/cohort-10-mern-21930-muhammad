@@ -71,6 +71,24 @@
   --danger-border: #18181b;
   --danger-text: #b91c1c;
 
+  /* Ink glass scheme shared by the landing page and the workspace */
+  --ink-bg: #0c0a10;
+  --ink-bg-soft: #131018;
+  --ink-surface: #17141d;
+  --ink-surface-2: #1d1824;
+  --ink-border: rgba(250, 250, 250, 0.12);
+  --ink-border-strong: rgba(250, 250, 250, 0.22);
+  --ink-text: #fafafa;
+  --ink-text-muted: rgba(250, 250, 250, 0.68);
+  --ink-text-soft: rgba(250, 250, 250, 0.5);
+  --ink-accent-start: #f3c4dd;
+  --ink-accent-end: #b98be3;
+  --ink-accent-text: #1b1420;
+  --ink-accent-gradient: linear-gradient(135deg, #f3c4dd 0%, #b98be3 100%);
+  --ink-glass-bg: rgba(20, 17, 26, 0.78);
+  --ink-glass-panel: linear-gradient(165deg, rgba(34, 29, 42, 0.88) 0%, rgba(16, 13, 22, 0.92) 100%);
+  --ink-glass-glow: radial-gradient(120% 150% at 86% 0%, rgba(185, 139, 227, 0.26) 0%, rgba(185, 139, 227, 0) 56%);
+
   --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 14px;
@@ -83,6 +101,77 @@
 
   --ease-tactile: cubic-bezier(0.16, 1, 0.3, 1);
   --transition-tactile: 180ms var(--ease-tactile);
+}
+
+/* Re-theme workspace tokens for the ink glass scheme. Apply on the workspace
+   shell and on dialogs portaled to <body> so they share the same palette. */
+.inkWorkspace {
+  color: var(--ink-text);
+  --bg-app: var(--ink-bg);
+  --bg-surface: var(--ink-surface);
+  --bg-subtle: #1a1722;
+  --bg-muted: #2a2533;
+  --color-surface: var(--ink-surface);
+  --color-accent-dark: #fafafa;
+  --accent-ink-hover: #e4e4e7;
+  --text-inverse: #18181b;
+  --text-dark: #fafafa;
+  --text-main: var(--ink-text);
+  --text-muted: var(--ink-text-muted);
+  --text-subtle: var(--ink-text-soft);
+  --border-subtle: var(--ink-border);
+  --border-hover: #fafafa;
+  --border-focus: var(--ink-accent-start);
+  --border-dark: #fafafa;
+  --card-border: var(--ink-border-strong);
+  --card-shadow: 4px 5px 0 rgba(0, 0, 0, 0.45);
+  --card-shadow-hover: 6px 7px 0 rgba(0, 0, 0, 0.5);
+  --shadow-pin-dot: 1px 2px 0 #18181b;
+  --shadow-pin-btn: 1px 1px 0 #18181b;
+  --shadow-control-hard: 2px 2px 0 #18181b;
+  --shadow-modal-hard: 4px 5px 0 #18181b;
+  --surface-glass-pill: rgba(23, 20, 29, 0.9);
+  --surface-overlay: rgba(6, 5, 9, 0.65);
+  --surface-overlay-strong: rgba(6, 5, 9, 0.78);
+  --accent-blue-surface: rgba(14, 165, 233, 0.16);
+  --accent-blue-border: rgba(125, 211, 252, 0.34);
+  --accent-blue-text: #7dd3fc;
+  --accent-orange-surface: rgba(249, 115, 22, 0.16);
+  --accent-orange-border: rgba(253, 186, 116, 0.36);
+  --accent-orange-text: #fdba74;
+  --danger-bg: rgba(239, 68, 68, 0.16);
+  --danger-border: rgba(248, 113, 113, 0.45);
+  --danger-text: #fca5a5;
+}
+
+/* Paper note cards keep their light palette on the ink workspace. */
+.paperCard {
+  --text-main: #18181b;
+  --text-muted: #52525b;
+  --text-subtle: #5c5c66;
+  --text-dark: #18181b;
+  --text-inverse: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f4f4f5;
+  --bg-muted: #e4e4e7;
+  --border-subtle: #e4e4e7;
+  --border-dark: #18181b;
+  --color-accent-dark: #18181b;
+  --accent-ink-hover: #27272a;
+  --accent-blue-surface: #f0f9ff;
+  --accent-blue-border: #bae6fd;
+  --accent-blue-text: #0369a1;
+  --accent-orange-surface: #fff7ed;
+  --accent-orange-border: #fed7aa;
+  --accent-orange-text: #9a3412;
+  --danger-bg: #fef2f2;
+  --danger-border: #18181b;
+  --danger-text: #b91c1c;
+  --card-border: #18181b;
+  --card-shadow: 2px 2px 0 rgba(24, 24, 27, 0.85);
+  --card-shadow-hover: 3px 4px 0 rgba(24, 24, 27, 0.9);
+  --shadow-pin-btn: 1px 1px 0 #18181b;
+  --shadow-control-hard: 2px 2px 0 #18181b;
 }
 
 *,

@@ -187,7 +187,7 @@ function NoteEditorDrawer({
 
   const drawerMarkup = (
     <div
-      className={styles.overlay}
+      className={`inkWorkspace ${styles.overlay}`}
       onClick={() => void requestClose()}
     >
       <div

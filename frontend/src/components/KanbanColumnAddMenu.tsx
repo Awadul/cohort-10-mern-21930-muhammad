@@ -72,7 +72,7 @@ export default function KanbanColumnAddMenu({
   return createPortal(
     <div
       ref={menuRef}
-      className={styles.columnPopover}
+      className={`inkWorkspace ${styles.columnPopover}`}
       style={{ top: `${top}px`, right: `${right}px` }}
       role="dialog"
       aria-label={`Add note to ${columnLabel}`}

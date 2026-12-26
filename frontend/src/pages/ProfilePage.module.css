@@ -254,14 +254,15 @@
 }
 
 .switchBtnOn {
-  background-color: var(--accent-ink);
+  background-color: var(--accent-blue);
+  border-color: var(--accent-blue);
 }
 
 .switchThumb {
   width: 20px;
   height: 20px;
   border-radius: var(--radius-full);
-  background-color: var(--bg-surface);
+  background-color: var(--text-main);
   transition: transform 140ms var(--ease-tactile);
 }
 
@@ -294,6 +295,10 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
+}
+
+.textInput::placeholder {
+  color: var(--text-subtle);
 }
 
 .textInput {

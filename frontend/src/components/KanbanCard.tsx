@@ -86,7 +86,7 @@ export default function KanbanCard({
               : { duration: 0.14 }
         }
       >
-        <div className={`${styles.kanbanCard} ${cardColorClass}`}>
+        <div className={`paperCard ${styles.kanbanCard} ${cardColorClass}`}>
           {note.isPinned && (
             <div className={styles.pinIndicator} aria-hidden="true">
               <div className={styles.pinHole} />

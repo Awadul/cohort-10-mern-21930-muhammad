@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type RefObject } from 'react';
+import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import PinnateBrand from '../brand/PinnateBrand';
 import PasswordInput from './PasswordInput';
@@ -22,12 +22,27 @@ export default function LoginForm({
   const [errors, setErrors] = useState<LoginFieldErrors>({});
   const [serverError, setServerError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Browser autofill can fill the input without firing React's onChange.
+  // Read the real DOM values so the state and the submit use them.
+  const readAutofilledValues = () => {
+    const form = formRef.current;
+    const emailInput = form?.elements.namedItem('email') as HTMLInputElement | null;
+    const passwordInput = form?.elements.namedItem('password') as HTMLInputElement | null;
+    const nextEmail = emailInput ? emailInput.value : email;
+    const nextPassword = passwordInput ? passwordInput.value : password;
+    if (nextEmail !== email) onEmailChange(nextEmail);
+    if (nextPassword !== password) setPassword(nextPassword);
+    return { email: nextEmail, password: nextPassword };
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setServerError('');
 
-    const fieldErrors = validateLoginFields(email, password);
+    const values = readAutofilledValues();
+    const fieldErrors = validateLoginFields(values.email, values.password);
     setErrors(fieldErrors);
     if (Object.keys(fieldErrors).length > 0) {
       return;
@@ -35,7 +50,7 @@ export default function LoginForm({
 
     setIsSubmitting(true);
     try {
-      await onSubmitCredentials(email, password);
+      await onSubmitCredentials(values.email, values.password);
     } catch (err) {
       setServerError(mapAuthError(err));
     } finally {
@@ -60,7 +75,7 @@ export default function LoginForm({
         </div>
       )}
 
-      <form name="login" onSubmit={handleSubmit} className={styles.form} noValidate>
+      <form ref={formRef} name="login" onSubmit={handleSubmit} className={styles.form} noValidate>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="login-email">
             Email
@@ -72,6 +87,9 @@ export default function LoginForm({
             className={`${styles.input} ${errors.email ? styles.inputError : ''}`}
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
+            onBlur={(e) => {
+              if (e.currentTarget.value !== email) onEmailChange(e.currentTarget.value);
+            }}
             placeholder="you@example.com"
             autoComplete="username"
             aria-invalid={Boolean(errors.email)}

@@ -87,7 +87,7 @@ export function ProgressVisual() {
         </div>
         <div className={styles.miniRingRow}>
           <svg width="68" height="68" viewBox="0 0 68 68">
-            <circle cx="34" cy="34" r="26" fill="none" stroke="var(--bg-muted)" strokeWidth="7" />
+            <circle cx="34" cy="34" r="26" fill="none" stroke="rgba(250, 250, 250, 0.14)" strokeWidth="7" />
             <circle
               cx="34"
               cy="34"

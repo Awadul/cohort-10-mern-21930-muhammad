@@ -111,6 +111,10 @@
   color: var(--text-main);
 }
 
+.input::placeholder {
+  color: var(--text-subtle);
+}
+
 .errorText {
   margin: 0;
   font-size: 12px;

@@ -7,14 +7,14 @@
 }
 
 .containerDark {
-  background-color: var(--border-dark);
-  color: var(--text-inverse);
+  background-color: #18181b;
+  color: #fafafa;
 }
 
 .containerLight {
-  background-color: var(--bg-surface);
-  color: var(--text-main);
-  border: 1.5px solid var(--border-dark);
+  background-color: #fafafa;
+  color: #18181b;
+  border: 1.5px solid rgba(24, 24, 27, 0.18);
 }
 
 .brandWrap {

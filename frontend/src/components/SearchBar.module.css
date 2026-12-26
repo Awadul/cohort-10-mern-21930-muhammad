@@ -31,6 +31,10 @@
   padding-right: 72px;
 }
 
+.searchInput::placeholder {
+  color: var(--text-subtle);
+}
+
 .shortcutBadge {
   position: absolute;
   right: 8px;

@@ -32,6 +32,9 @@ export default function PasswordInput({
         className={`${styles.input} ${styles.inputWithToggle} ${hasError ? styles.inputError : ''}`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={(e) => {
+          if (e.currentTarget.value !== value) onChange(e.currentTarget.value);
+        }}
         placeholder="••••••••"
         autoComplete={autoComplete}
         aria-invalid={hasError}

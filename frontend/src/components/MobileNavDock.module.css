@@ -5,10 +5,12 @@
   left: 50%;
   transform: translateX(-50%);
   width: min(440px, calc(100vw - 24px));
-  background-color: var(--border-dark);
-  border: 2px solid var(--border-dark);
+  background-color: rgba(18, 16, 22, 0.94);
+  border: 1px solid var(--ink-border-strong);
   border-radius: var(--radius-full);
-  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.25), 3px 3px 0px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   padding: 4px 10px;
   align-items: center;
   justify-content: space-between;
@@ -31,7 +33,7 @@
   min-width: 48px;
   min-height: 44px;
   padding: 4px 6px;
-  color: var(--text-on-ink-muted);
+  color: rgba(250, 250, 250, 0.6);
   border-radius: var(--radius-full);
   text-decoration: none;
   font-size: 11px;
@@ -41,12 +43,12 @@
 }
 
 .item:hover {
-  color: var(--text-inverse);
+  color: #fafafa;
   text-decoration: none;
 }
 
 .active {
-  color: var(--text-inverse);
+  color: #fafafa;
 }
 
 .centerAddBtn {
@@ -57,10 +59,10 @@
   height: 44px;
   flex-shrink: 0;
   border-radius: var(--radius-full);
-  background-color: var(--bg-surface);
-  color: var(--border-dark);
-  border: 2px solid var(--border-dark);
-  box-shadow: var(--shadow-pin-btn);
+  background-color: #fafafa;
+  color: #18181b;
+  border: 2px solid #fafafa;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
   cursor: pointer;
   transition: transform 0.1s ease;
 }

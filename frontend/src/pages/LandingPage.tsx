@@ -64,7 +64,7 @@ export default function LandingPage() {
           </main>
 
           <footer className={styles.footer}>
-            <PinnateMark size={20} />
+            <PinnateMark size={20} surface="light" />
             <span>Pinnate</span>
             <span className={styles.pronounceInline}>(PIN-ayt)</span>
             <span aria-hidden="true">·</span>

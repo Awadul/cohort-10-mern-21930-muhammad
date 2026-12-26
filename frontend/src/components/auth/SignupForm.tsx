@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type RefObject } from 'react';
+import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import PinnateBrand from '../brand/PinnateBrand';
 import PasswordInput from './PasswordInput';
@@ -23,12 +23,30 @@ export default function SignupForm({
   const [errors, setErrors] = useState<SignupFieldErrors>({});
   const [serverError, setServerError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Browser autofill can fill the input without firing React's onChange.
+  // Read the real DOM values so the state and the submit use them.
+  const readAutofilledValues = () => {
+    const form = formRef.current;
+    const nameInput = form?.elements.namedItem('name') as HTMLInputElement | null;
+    const emailInput = form?.elements.namedItem('email') as HTMLInputElement | null;
+    const passwordInput = form?.elements.namedItem('password') as HTMLInputElement | null;
+    const nextName = nameInput ? nameInput.value : name;
+    const nextEmail = emailInput ? emailInput.value : email;
+    const nextPassword = passwordInput ? passwordInput.value : password;
+    if (nextName !== name) setName(nextName);
+    if (nextEmail !== email) onEmailChange(nextEmail);
+    if (nextPassword !== password) setPassword(nextPassword);
+    return { name: nextName, email: nextEmail, password: nextPassword };
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setServerError('');
 
-    const fieldErrors = validateSignupFields(name, email, password);
+    const values = readAutofilledValues();
+    const fieldErrors = validateSignupFields(values.name, values.email, values.password);
     setErrors(fieldErrors);
     if (Object.keys(fieldErrors).length > 0) {
       return;
@@ -36,7 +54,7 @@ export default function SignupForm({
 
     setIsSubmitting(true);
     try {
-      await onSubmitSignup(name, email, password);
+      await onSubmitSignup(values.name, values.email, values.password);
     } catch (err) {
       setServerError(mapAuthError(err));
     } finally {
@@ -61,7 +79,7 @@ export default function SignupForm({
         </div>
       )}
 
-      <form name="signup" onSubmit={handleSubmit} className={styles.form} noValidate>
+      <form ref={formRef} name="signup" onSubmit={handleSubmit} className={styles.form} noValidate>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="signup-name">
             Name
@@ -73,6 +91,9 @@ export default function SignupForm({
             className={`${styles.input} ${errors.name ? styles.inputError : ''}`}
             value={name}
             onChange={(e) => setName(e.target.value)}
+            onBlur={(e) => {
+              if (e.currentTarget.value !== name) setName(e.currentTarget.value);
+            }}
             placeholder="Alice Doe"
             autoComplete="name"
             aria-invalid={Boolean(errors.name)}
@@ -96,6 +117,9 @@ export default function SignupForm({
             className={`${styles.input} ${errors.email ? styles.inputError : ''}`}
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
+            onBlur={(e) => {
+              if (e.currentTarget.value !== email) onEmailChange(e.currentTarget.value);
+            }}
             placeholder="you@example.com"
             autoComplete="email"
             aria-invalid={Boolean(errors.email)}

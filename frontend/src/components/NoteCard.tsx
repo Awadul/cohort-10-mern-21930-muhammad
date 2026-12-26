@@ -102,7 +102,7 @@ export default function NoteCard({
 
   return (
     <article
-      className={`${styles.card} ${cardColorClass} ${note.isPinned ? styles.cardPinned : ''} ${isFocused ? styles.cardFocused : ''} ${isMenuOpen ? styles.cardMenuOpen : ''} ${isSelected ? styles.cardSelected : ''}`}
+      className={`paperCard ${styles.card} ${cardColorClass} ${note.isPinned ? styles.cardPinned : ''} ${isFocused ? styles.cardFocused : ''} ${isMenuOpen ? styles.cardMenuOpen : ''} ${isSelected ? styles.cardSelected : ''}`}
       aria-selected={isSelectionMode ? isSelected : undefined}
     >
       {note.isPinned && (
